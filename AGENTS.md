@@ -38,6 +38,10 @@ there; a test fails otherwise. See
   migration note in `CHANGELOG.md`.
 - **baseOnly**: never reaches a plugin.
 
+The agent skill lives in `skills/wp-plugin-base/` and is `baseOnly`
+([ADR 0008](template-docs/decisions/0008-skill-in-base.md)). Its `create`
+must keep working with every release from v0.2.0 on.
+
 ## Working on the base
 
 - English for code, comments, commits and docs; GPL-2.0-or-later.

@@ -76,6 +76,28 @@ The result is formatted, except for lines that a long text domain makes too long
 for Prettier. The documented steps therefore include `npm run format`. It
 changes seeded files only, so the audit stays without drift.
 
+## Sequence of create
+
+`skills/wp-plugin-base/scripts/create.mjs` uses only Node.js modules, because an
+installed skill has no `node_modules`, and imports nothing from `scripts/`. It
+must work with every release from v0.2.0 on.
+
+1. Check without writing: `git`, `npm`, a running Docker, the git identity, the
+   `gh` login (not for `--dry-run`), the tag (newest release by version order
+   if none is given, at least v0.2.0, present in the base), that the repository
+   (not for `--dry-run`) and the target directory do not exist.
+2. Clone the tag into a temporary directory next to the target, remove `.git`,
+   check `engines` (only the form `>=X.Y.Z`) and run **the `init-template.mjs`
+   of that tag**. It rejects invalid values.
+3. Move the result to the target. The temporary directory is removed in any
+   case, so a failure up to here leaves nothing behind.
+4. `npm ci`, `npm run format`, `npm run i18n:generate`, then one commit on
+   `main`. A failure keeps the directory and lists the remaining steps.
+5. `gh repo create --source --push`, unless `--dry-run`.
+
+`template-tests/create.test.mjs` runs it against a local base with stubs for
+`gh`, `npm` and `docker`.
+
 ## Audit and upgrade
 
 `scripts/base-audit.mjs` and `scripts/base-upgrade.mjs` run in the plugin, in the

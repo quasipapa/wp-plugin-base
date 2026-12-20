@@ -317,10 +317,7 @@ describe( 'documented steps', { concurrency: true }, () => {
 	test( 'are identical in the README and the build guide', () => {
 		assert.ok( readme );
 		assert.equal(
-			steps(
-				'docs/using-the-base/build.md',
-				'2. Create it by hand'
-			),
+			steps( 'docs/using-the-base/build.md', '2. Create it by hand' ),
 			readme
 		);
 	} );

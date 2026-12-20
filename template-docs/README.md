@@ -9,7 +9,8 @@ not the plugins generated from it. This directory is _not_ copied into
 derived projects (`scripts/init-template.mjs` removes it); the authoritative,
 always-current copy lives in this repository.
 
-- [Decisions](decisions/) — ADRs about the base itself (architecture, release
+- [Architecture](architecture.md) — file classes, lock format, `init` sequence.
+- [Decisions](decisions/README.md) — ADRs about the base itself (architecture, release
   process, tooling choices).
 - [CI of the template](ci.md) — how this repository verifies the template.
 - [Maintenance](maintenance.md) — dependency updates and security alerts of the
@@ -23,7 +24,7 @@ always-current copy lives in this repository.
 
 | Scope     | Location                                                              | Audience                      | Copied to derived plugins?      |
 | --------- | --------------------------------------------------------------------- | ----------------------------- | ------------------------------- |
-| `base`    | `template-docs/`, root `README.md`, root `AGENTS.md`, `CHANGELOG.md`  | maintainers of wp-plugin-base | no (init removes/replaces them) |
+| `base`    | `template-docs/`, root `README.md`, `AGENTS.md` and `CHANGELOG.md`    | maintainers of wp-plugin-base | no (init removes/replaces them) |
 | `project` | `docs/`, `template-meta/project/`, configs, `src/`, `plugin-main.php` | authors of derived plugins    | yes                             |
 
 Rule of thumb when adding docs: **does it describe wp-plugin-base itself or the

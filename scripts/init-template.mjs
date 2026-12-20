@@ -1,13 +1,20 @@
 #!/usr/bin/env node
 /**
- * Initializes a freshly generated wp-plugin-base project:
- * 1. replaces {{PLACEHOLDER}} tokens in all text files,
- * 2. renames the bootstrap file to <slug>.php,
- * 3. writes template-meta/base-lock.json with the hashes of all managed files.
+ * Turns a fresh copy of wp-plugin-base into a plugin:
+ * 1. checks all values against template-meta/plugin.config.schema.json,
+ * 2. writes plugin.config.json and the package manifests,
+ * 3. replaces {{PLACEHOLDER}} tokens in all text files,
+ * 4. renames the bootstrap file and the translation catalogs,
+ * 5. moves template-meta/project/ to the project root,
+ * 6. writes template-meta/base-lock.json for audit and upgrade,
+ * 7. removes the base-only files listed in template-meta/file-classes.json.
+ *
+ * Nothing is written when a value is invalid.
  *
  * Usage:
  *   node scripts/init-template.mjs --name "My Plugin" --slug my-plugin \
- *     --author quasipapa --repo quasipapa/my-plugin [--license GPL-2.0-or-later]
+ *     --author octocat --repo octocat/my-plugin [--license GPL-2.0-or-later] \
+ *     [--text-domain my-plugin] [--namespace MYPLUGIN] [--prefix my_plugin]
  */
 import { createHash } from 'node:crypto';
 import {
@@ -16,51 +23,216 @@ import {
 	readFileSync,
 	renameSync,
 	rmSync,
-	statSync,
 	writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { readFileClasses } from './lib/file-classes.mjs';
 
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
+const at = ( path ) => join( root, path );
+const readText = ( path ) => readFileSync( at( path ), 'utf8' );
+const readJson = ( path ) => JSON.parse( readText( path ) );
+const writeJson = ( path, value ) =>
+	writeFileSync( at( path ), JSON.stringify( value, null, '\t' ) + '\n' );
 
 // Idempotency guard: derived projects have no template-docs directory, so a
 // repeated run (e.g. from CI or a local gate) must not touch anything.
-if ( ! existsSync( join( root, 'template-docs' ) ) ) {
+if ( ! existsSync( at( 'template-docs' ) ) ) {
 	console.log( 'Already initialized — nothing to do.' );
 	process.exit( 0 );
 }
 
-function arg( name, fallback ) {
-	const index = process.argv.indexOf( `--${ name }` );
-	if ( index !== -1 ) return process.argv[ index + 1 ];
-	return fallback;
-}
-
-function constantPrefix( slug ) {
-	return slug.replace( /[-_]/g, '' ).toUpperCase();
-}
-
-const slug = arg( 'slug' );
-if ( ! slug || ! /^[a-z0-9-]+$/.test( slug ) ) {
-	console.error( 'Missing or invalid --slug (lowercase, digits, dashes).' );
+function fail( messages ) {
+	console.error( messages.join( '\n' ) );
 	process.exit( 1 );
 }
 
-const values = {
-	NAME: arg( 'name', slug ),
-	SLUG: slug,
-	TEXT_DOMAIN: arg( 'text-domain', slug ),
-	NAMESPACE: arg( 'namespace', constantPrefix( slug ) ),
-	PREFIX: arg( 'prefix', slug.replace( /-/g, '_' ) ),
-	AUTHOR: arg( 'author', '' ),
-	REPO: arg( 'repo', '' ),
-	LICENSE: arg( 'license', 'GPL-2.0-or-later' ),
+/** Options by key of plugin.config.json. */
+const optionNames = {
+	name: 'name',
+	slug: 'slug',
+	textDomain: 'text-domain',
+	namespace: 'namespace',
+	prefix: 'prefix',
+	author: 'author',
+	repo: 'repo',
+	license: 'license',
 };
 
-if ( ! values.AUTHOR || ! values.REPO ) {
-	console.error( 'Missing --author or --repo.' );
-	process.exit( 1 );
+function readValues() {
+	let options;
+	try {
+		options = parseArgs( {
+			options: Object.fromEntries(
+				Object.values( optionNames ).map( ( name ) => [
+					name,
+					{ type: 'string' },
+				] )
+			),
+		} ).values;
+	} catch ( error ) {
+		fail( [ error.message ] );
+	}
+	const slug = options.slug ?? '';
+	const values = {
+		name: options.name ?? slug,
+		slug,
+		textDomain: options[ 'text-domain' ] ?? slug,
+		namespace:
+			options.namespace ?? slug.replaceAll( '-', '' ).toUpperCase(),
+		prefix: options.prefix ?? slug.replaceAll( '-', '_' ),
+		author: options.author ?? '',
+		repo: options.repo ?? '',
+		license: options.license ?? 'GPL-2.0-or-later',
+	};
+	const { properties } = readJson(
+		'template-meta/plugin.config.schema.json'
+	);
+	const errors = Object.entries( values )
+		.filter(
+			( [ key, value ] ) =>
+				! new RegExp( properties[ key ].pattern, 'u' ).test( value )
+		)
+		.map(
+			( [ key, value ] ) =>
+				`Missing or invalid --${ optionNames[ key ] } ${ JSON.stringify( value ) }: ${ properties[ key ].description }`
+		);
+	if ( errors.length ) fail( errors );
+	return values;
+}
+
+const values = readValues();
+const { name, slug, textDomain, repo, license } = values;
+const base = readJson( 'template-meta/base.json' );
+const fileClasses = readFileClasses( root );
+
+// Like Prettier, which keeps a list on one line if it fits into 80 columns. The
+// project must be formatted before its dependencies are installed.
+function formatConfig( config ) {
+	const lines = Object.entries( config ).map( ( [ key, value ] ) => {
+		const start = `\t${ JSON.stringify( key ) }: `;
+		if ( Array.isArray( value ) ) {
+			const list = `[ ${ value.map( ( item ) => JSON.stringify( item ) ).join( ', ' ) } ]`;
+			// A tab is four columns wide; the last column is for the comma.
+			if ( start.length + 3 + list.length + 1 <= 80 ) return start + list;
+		}
+		return (
+			start +
+			JSON.stringify( value, null, '\t' ).replaceAll( '\n', '\n\t' )
+		);
+	} );
+	return `{\n${ lines.join( ',\n' ) }\n}\n`;
+}
+
+// Write the concrete plugin configuration (the template ships example values).
+writeFileSync(
+	at( 'plugin.config.json' ),
+	formatConfig( {
+		$schema: './template-meta/plugin.config.schema.json',
+		...values,
+		mainFile: `${ slug }.php`,
+		readme: 'readme.txt',
+		blockName: `${ slug }/example`,
+		i18nUseMap: {
+			'src/edit.jsx': 'build/index.js',
+			'src/index.js': 'build/index.js',
+			'src/view.js': 'build/view.js',
+		},
+		packageFiles: [
+			`${ slug }.php`,
+			'readme.txt',
+			'LICENSE',
+			'THIRD_PARTY_NOTICES.md',
+		],
+		packageDirs: [ 'build', 'includes', 'languages' ],
+		requiredPackageEntries: [
+			'build/block.json',
+			'build/render.php',
+			'build/index.js',
+			'build/index.asset.php',
+			'build/index.css',
+			'build/view.js',
+			'build/view.asset.php',
+			'build/style-index.css',
+		],
+		docsRootFiles: [
+			'AGENTS.md',
+			'CHANGELOG.md',
+			'README.md',
+			'SECURITY.md',
+			'THIRD_PARTY_NOTICES.md',
+		],
+	} )
+);
+
+// Name the plugin in the package manifests.
+const description = `${ name } — built on ${ base.repo.split( '/' )[ 1 ] }.`;
+writeJson( 'package.json', {
+	...readJson( 'package.json' ),
+	name: slug,
+	description,
+	license,
+} );
+writeJson( 'composer.json', {
+	...readJson( 'composer.json' ),
+	name: `${ repo.split( '/' )[ 0 ].toLowerCase() }/${ slug }`,
+	description,
+	license,
+} );
+const lockfile = readJson( 'package-lock.json' );
+lockfile.name = slug;
+Object.assign( lockfile.packages[ '' ], { name: slug, license } );
+writeJson( 'package-lock.json', lockfile );
+
+const escapeJson = ( value ) => JSON.stringify( value ).slice( 1, -1 );
+
+// Rename the shipped language catalogs to the new text domain. Their strings
+// still name the example plugin until `npm run i18n:generate`.
+for ( const entry of readdirSync( at( 'languages' ) ) ) {
+	const path = join( 'languages', entry );
+	// Binary catalogs (.mo) must stay byte-identical; only rename them.
+	if ( extname( entry ) !== '.mo' )
+		writeFileSync(
+			at( path ),
+			readText( path )
+				.replace(
+					'Project-Id-Version: Example Plugin',
+					// PO strings use the same escapes as JSON.
+					() => `Project-Id-Version: ${ escapeJson( name ) }`
+				)
+				.replaceAll( 'quasipapa/example-plugin', () => repo )
+				.replaceAll( 'example-plugin', textDomain )
+		);
+	renameSync(
+		at( path ),
+		at( path.replace( 'example-plugin', textDomain ) )
+	);
+}
+
+const tokens = {
+	NAME: name,
+	SLUG: slug,
+	TEXT_DOMAIN: textDomain,
+	NAMESPACE: values.namespace,
+	PREFIX: values.prefix,
+	AUTHOR: values.author,
+	REPO: repo,
+	LICENSE: license,
+};
+const tokenPattern = new RegExp(
+	`\\{\\{(${ Object.keys( tokens ).join( '|' ) })\\}\\}`,
+	'g'
+);
+const xmlEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escapeXml = ( value ) =>
+	value.replace( /[&<>"]/g, ( character ) => xmlEntities[ character ] );
+
+function escapeFor( path ) {
+	if ( path.endsWith( '.json' ) ) return escapeJson;
+	if ( path.endsWith( '.xml.dist' ) ) return escapeXml;
+	return ( value ) => value;
 }
 
 const skipDirs = new Set( [
@@ -69,6 +241,7 @@ const skipDirs = new Set( [
 	'vendor',
 	'build',
 	'dist',
+	'languages',
 ] );
 const binaryExtensions = new Set( [
 	'.png',
@@ -77,186 +250,66 @@ const binaryExtensions = new Set( [
 	'.gif',
 	'.webp',
 	'.zip',
-	'.mo',
 	'.ico',
 ] );
 
 function* walk( dir ) {
-	for ( const entry of readdirSync( dir ) ) {
-		if ( skipDirs.has( entry ) ) continue;
-		const path = join( dir, entry );
-		if ( statSync( path ).isDirectory() ) {
-			yield* walk( path );
-		} else {
+	for ( const entry of readdirSync( at( dir ), { withFileTypes: true } ) ) {
+		const path = join( dir, entry.name );
+		if ( entry.isDirectory() ) {
+			if ( ! skipDirs.has( entry.name ) ) yield* walk( path );
+		} else if (
+			entry.isFile() &&
+			! binaryExtensions.has( extname( path ) )
+		) {
 			yield path;
 		}
 	}
 }
 
-const tokenPattern =
-	/\{\{(NAME|SLUG|TEXT_DOMAIN|NAMESPACE|PREFIX|AUTHOR|REPO|LICENSE)\}\}/g;
-
-// Write the concrete plugin configuration (the template ships example values).
-const config = {
-	$schema: './template-meta/plugin.config.schema.json',
-	name: values.NAME,
-	slug,
-	textDomain: values.TEXT_DOMAIN,
-	namespace: values.NAMESPACE,
-	prefix: values.PREFIX,
-	author: values.AUTHOR,
-	repo: values.REPO,
-	license: values.LICENSE,
-	mainFile: `${ slug }.php`,
-	readme: 'readme.txt',
-	blockName: `${ slug }/example`,
-	i18nUseMap: {
-		'src/edit.jsx': 'build/index.js',
-		'src/index.js': 'build/index.js',
-		'src/view.js': 'build/view.js',
-	},
-	packageFiles: [
-		`${ slug }.php`,
-		'readme.txt',
-		'LICENSE',
-		'THIRD_PARTY_NOTICES.md',
-	],
-	packageDirs: [ 'build', 'includes', 'languages' ],
-	requiredPackageEntries: [
-		'build/block.json',
-		'build/render.php',
-		'build/index.js',
-		'build/index.asset.php',
-		'build/index.css',
-		'build/view.js',
-		'build/view.asset.php',
-		'build/style-index.css',
-	],
-	docsRootFiles: [
-		'AGENTS.md',
-		'README.md',
-		'SECURITY.md',
-		'THIRD_PARTY_NOTICES.md',
-	],
-};
-writeFileSync(
-	join( root, 'plugin.config.json' ),
-	JSON.stringify( config, null, '\t' ) + '\n'
-);
-
-// Rewrite the package names in package.json / package-lock.json.
-for ( const manifest of [ 'package.json', 'package-lock.json' ] ) {
-	const path = join( root, manifest );
-	if ( ! existsSync( path ) ) continue;
-	const json = JSON.parse( readFileSync( path, 'utf8' ) );
-	json.name = slug;
-	if ( json.packages?.[ '' ] ) json.packages[ '' ].name = slug;
-	writeFileSync( path, JSON.stringify( json, null, '\t' ) + '\n' );
-}
-
-// Rename and rewrite the shipped language catalogs to the new slug/domain.
-const languagesDir = join( root, 'languages' );
-if ( existsSync( languagesDir ) ) {
-	for ( const entry of readdirSync( languagesDir ) ) {
-		const path = join( languagesDir, entry );
-		// Binary catalogs (.mo) must stay byte-identical; only rename them.
-		const ext = entry.slice( entry.lastIndexOf( '.' ) );
-		if ( ! binaryExtensions.has( ext ) ) {
-			const content = readFileSync( path, 'utf8' );
-			writeFileSync( path, content.replaceAll( 'example-plugin', slug ) );
-		}
-		if ( entry.includes( 'example-plugin' ) ) {
-			renameSync(
-				path,
-				join( languagesDir, entry.replaceAll( 'example-plugin', slug ) )
-			);
-		}
-	}
-}
-
 let replaced = 0;
-for ( const path of walk( root ) ) {
-	const ext = path.slice( path.lastIndexOf( '.' ) );
-	if ( binaryExtensions.has( ext ) ) continue;
-	if (
-		path.endsWith( 'plugin.config.json' ) ||
-		path.endsWith( 'base-lock.json' )
-	)
-		continue;
-	if ( path.includes( `${ sep }languages${ sep }` ) ) continue;
-	const content = readFileSync( path, 'utf8' );
-	if ( ! tokenPattern.test( content ) ) continue;
-	tokenPattern.lastIndex = 0;
-	const next = content.replace( tokenPattern, ( _, key ) => values[ key ] );
-	writeFileSync( path, next );
+for ( const path of walk( '.' ) ) {
+	const content = readText( path );
+	const escape = escapeFor( path );
+	const next = content.replace( tokenPattern, ( _, key ) =>
+		escape( tokens[ key ] )
+	);
+	if ( next === content ) continue;
+	writeFileSync( at( path ), next );
 	replaced++;
 }
 
-// Rename the bootstrap file to <slug>.php.
-const bootstrap = join( root, 'plugin-main.php' );
-if ( existsSync( bootstrap ) ) {
-	renameSync( bootstrap, join( root, `${ slug }.php` ) );
-}
+renameSync( at( 'plugin-main.php' ), at( `${ slug }.php` ) );
 
-// Project-scope root files replace the base-scope ones; base-only
-// documentation (template-docs/) is removed from the derived project.
-for ( const file of [ 'README.md', 'AGENTS.md' ] ) {
-	const skeleton = join( root, 'template-meta/project', file );
-	if ( existsSync( skeleton ) ) {
-		renameSync( skeleton, join( root, file ) );
-	}
-}
-rmSync( join( root, 'template-docs' ), { recursive: true, force: true } );
+// Project-scope root files replace the base-scope ones.
+const projectFiles = readdirSync( at( 'template-meta/project' ) );
+for ( const file of projectFiles )
+	renameSync( at( join( 'template-meta/project', file ) ), at( file ) );
+rmSync( at( 'template-meta/project' ), { recursive: true } );
 
-// Re-format after placeholder replacement when dependencies are installed.
-const prettier = join( root, 'node_modules/.bin/prettier' );
-if ( existsSync( prettier ) ) {
-	const { execFileSync } = await import( 'node:child_process' );
-	execFileSync(
-		prettier,
-		[
-			'--config',
-			'node_modules/@wordpress/prettier-config/lib/index.js',
-			'--write',
-			'**/*.{cjs,js,json,mjs,yml,yaml}',
-		],
-		{ cwd: root, stdio: 'inherit' }
-	);
-}
+// Write the base lock for audit/upgrade. Managed files keep their path.
+const { scripts, devDependencies, overrides, engines } =
+	readJson( 'package.json' );
+writeJson( 'template-meta/base-lock.json', {
+	baseRepo: base.repo,
+	baseVersion: base.version,
+	managedFiles: Object.fromEntries(
+		fileClasses.managed.map( ( path ) => [
+			path,
+			createHash( 'sha256' )
+				.update( readFileSync( at( path ) ) )
+				.digest( 'hex' ),
+		] )
+	),
+	packageJson: { scripts, devDependencies, overrides, engines },
+} );
 
-// Write the base lock for audit/upgrade.
-const managedList = readFileSync(
-	join( root, 'template-meta/managed-files.txt' ),
-	'utf8'
-)
-	.split( '\n' )
-	.map( ( line ) => line.trim() )
-	.filter( ( line ) => line && ! line.startsWith( '#' ) );
-
-const managedFiles = {};
-for ( const file of managedList ) {
-	const path = join( root, file );
-	if ( ! existsSync( path ) ) continue;
-	managedFiles[ file ] = createHash( 'sha256' )
-		.update( readFileSync( path ) )
-		.digest( 'hex' );
-}
-
-const baseVersion = arg( 'base-version', 'v0.0.0' );
-writeFileSync(
-	join( root, 'template-meta/base-lock.json' ),
-	JSON.stringify(
-		{
-			baseRepo: 'quasipapa/wp-plugin-base',
-			baseVersion,
-			managedFiles,
-		},
-		null,
-		'\t'
-	) + '\n'
-);
+// Last, because the guard at the top relies on template-docs/.
+for ( const path of fileClasses.baseOnly )
+	if ( ! projectFiles.includes( path ) )
+		rmSync( at( path ), { recursive: true } );
 
 console.log(
-	`Initialized ${ values.NAME } (${ slug }) from wp-plugin-base ${ baseVersion }: ` +
-		`${ replaced } files templated, ${ Object.keys( managedFiles ).length } managed files locked.`
+	`Initialized ${ name } (${ slug }) from ${ base.repo } ${ base.version }: ` +
+		`${ replaced } files templated, ${ fileClasses.managed.length } managed files locked.`
 );

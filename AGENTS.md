@@ -27,11 +27,24 @@ or a GitHub URL.
 
 `npm run check:docs` enforces the scope markers.
 
+## File ownership
+
+`template-meta/file-classes.json` assigns every file to one class. Add new files
+there; a test fails otherwise. See
+[architecture](template-docs/architecture.md#file-classes).
+
+- **managed**: change it here. Derived plugins get it with the next upgrade.
+- **seeded**: a change here reaches only new plugins. Existing plugins need a
+  migration note in `CHANGELOG.md`.
+- **baseOnly**: never reaches a plugin.
+
 ## Working on the base
 
 - English for code, comments, commits and docs; GPL-2.0-or-later.
 - The template must stay a working example plugin: `npm run check` and
   `npm run test:local` green on `main`.
+- `npm run check` needs an initialized tree, and `init` rewrites the checkout.
+  Run it in a throwaway clone: `npm ci && npm run init:example && npm run check`.
 - Changes to managed files are released via a `v*` tag (release.yml).
 - Derived projects upgrade via `scripts/base-upgrade.mjs`; never edit their
   managed files from here.
@@ -44,4 +57,5 @@ or a GitHub URL.
 | --- | --- |
 | Source gate | `npm run check` |
 | Full local gate | `npm run test:local` |
+| Raw template tests | `node --test template-tests/*.test.mjs` |
 | Audit a derived project | `node scripts/base-audit.mjs` (inside the derived repo) |

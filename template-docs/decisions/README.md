@@ -8,3 +8,12 @@ Architecture decision records about the base itself. Numbered files
 `0001-….md`; the base's project-skeleton ADR directory
 [`docs/architecture/decisions/`](../../docs/architecture/decisions/) is reserved
 for derived plugins.
+
+| ADR | Decision |
+| --- | --- |
+| [0001](0001-file-classes.md) | Every file is managed, seeded or base-only |
+| [0002](0002-base-version.md) | The base version has its own source |
+| [0003](0003-upgrade-conflicts.md) | Conflicts keep the local file and the upstream hash |
+| [0004](0004-package-json-keys.md) | `package.json` is upgraded key by key |
+| [0005](0005-create-from-release-tag.md) | Plugins are created from a release tag |
+| [0006](0006-pre-releases.md) | `0.x` releases are pre-releases |

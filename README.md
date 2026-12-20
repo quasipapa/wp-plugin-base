@@ -17,12 +17,17 @@ controlled way.
 ## Use this template
 
 ```bash
-gh repo create my-plugin --template quasipapa/wp-plugin-base --public
+gh repo create my-plugin --template quasipapa/wp-plugin-base --public --clone
 cd my-plugin
 node scripts/init-template.mjs --name "My Plugin" --slug my-plugin \
   --author <you> --repo <you>/my-plugin
-npm install
+npm ci
+npm run format         # wraps lines that long names make too long
+npm run i18n:generate  # needs Docker; writes the catalogs for your plugin
 ```
+
+The slug must start with a letter. Commit the result as the first change of your
+plugin.
 
 Then read [docs/using-the-base/build.md](docs/using-the-base/build.md) to build
 your plugin, [docs/using-the-base/upgrade.md](docs/using-the-base/upgrade.md)
@@ -38,12 +43,14 @@ template intentionally does not duplicate them.
 
 - `template-docs/` — **base-scope documentation** (this template's own
   architecture, ADRs, changelog). Not copied into derived plugins.
-- `template-meta/project/` — project-scope skeletons for the root `README.md`
-  and `AGENTS.md` of derived plugins.
+- `template-meta/project/` — project-scope skeletons for the root `README.md`,
+  `AGENTS.md` and `CHANGELOG.md` of derived plugins.
 - `docs/` — **project-scope documentation skeleton** inherited by derived
   plugins (policy first, including the `using-the-base/` guides).
-- `template-meta/` — schemas, the managed-file list and the base lock of the
-  generated project.
+- `template-meta/` — schemas, the base version, the
+  [owner of every file](template-docs/architecture.md#file-classes) and the base
+  lock of the generated project.
+- `template-tests/` — tests of the raw template, removed by `init`.
 - `scripts/` — build, CI, documentation, i18n and delivery checks plus
   `init-template.mjs`.
 - `.github/workflows/` — CI gate and release workflow.

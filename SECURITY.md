@@ -21,8 +21,7 @@ Include, where safe to share:
 - whether the issue requires authentication or a particular configuration;
 - any suggested mitigation.
 
-Please redact credentials, personal data, private playlist IDs and other
-secrets. Do not test against sites or data you do not own.
+Please redact credentials, personal data and other secrets. Do not test against sites or data you do not own.
 
 We will acknowledge a report as soon as practical, investigate it privately,
 and coordinate a fix and disclosure timeline with the reporter. Please allow

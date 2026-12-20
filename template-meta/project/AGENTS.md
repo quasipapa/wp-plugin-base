@@ -31,9 +31,12 @@ documentation. Target platform: WordPress ≥ 6.1, PHP ≥ 8.0.
 
 - Never edit `node_modules/`, `vendor/`, `build/`, `dist/` or generated
   translation catalogs.
-- Files listed in `template-meta/managed-files.txt` are base-owned: change
-  them only via a base upgrade (see
+- Files listed under `managed` in `template-meta/file-classes.json` are
+  base-owned: change them only via a base upgrade (see
   [upgrade guide](docs/using-the-base/upgrade.md)), never ad hoc.
+- All other files belong to this plugin, including this one. In `package.json`,
+  the entries recorded in `template-meta/base-lock.json` follow the base.
+- Never edit `template-meta/` by hand.
 - No changes without tests; keep existing tests green.
 - WordPress conventions: WPCS (`phpcs.xml.dist`), sanitizing/escaping, nonces
     - capability checks on input.

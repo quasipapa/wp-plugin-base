@@ -21,6 +21,25 @@ workflow file is safe for derived projects: their `template-docs/` directory
 no longer exists, so the guard skips initialization and the checks run
 directly on their tree.
 
+## Tests of the raw template
+
+`template-tests/` checks the file classes and `init-template.mjs`. These tests
+need the tree before `init`, so the **Documentation** job runs them, together
+with `check:docs` and `format:check` on the raw tree, before it initializes the
+example plugin. That job runs in every change class and is required by the
+**CI gate**. `init` removes `template-tests/`, and derived plugins skip the step.
+
+To run them locally, use a clone in which `npm ci` has run. Every test works on
+its own copy, so they do not change the checkout:
+
+```bash
+node --test template-tests/*.test.mjs
+```
+
+The tests follow the steps from the root `README.md`, except for those that need
+GitHub or Docker (`gh`, `npm run i18n:generate`). Run these by hand when you
+change the steps.
+
 ## Toolchain in CI
 
 - Node.js comes from `NODE_VERSION` in both workflows, npm from that Node.js

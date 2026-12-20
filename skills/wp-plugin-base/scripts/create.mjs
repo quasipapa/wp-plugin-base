@@ -8,8 +8,14 @@
  * Run with --help for the options.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+} from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const BASE_REPO = 'quasipapa/wp-plugin-base';
@@ -66,11 +72,13 @@ function run( command, args, options = {} ) {
 	}
 }
 
-const parseVersion = ( tag ) =>
-	/^v(\d+)\.(\d+)\.(\d+)$/.exec( tag )?.slice( 1 ).map( Number );
+const parseVersion = ( tag ) => /^v\d+\.\d+\.\d+$/.test( tag );
 
+// Compares versions such as v0.10.0, 24.22.3 or 11.16.0 by their numbers.
 const compareVersions = ( a, b ) => {
-	const [ x, y ] = [ parseVersion( a ), parseVersion( b ) ];
+	const [ x, y ] = [ a, b ].map( ( version ) =>
+		version.replace( /^v/, '' ).split( /[.-]/ ).slice( 0, 3 ).map( Number )
+	);
 	return x[ 0 ] - y[ 0 ] || x[ 1 ] - y[ 1 ] || x[ 2 ] - y[ 2 ];
 };
 
@@ -149,7 +157,9 @@ function checkTag( tag ) {
 		] );
 	} catch ( error ) {
 		if ( error.status === 2 )
-			throw new Stop( `--base ${ tag }: ${ BASE_REPO } has no such tag.` );
+			throw new Stop(
+				`--base ${ tag }: ${ BASE_REPO } has no such tag.`
+			);
 		throw new Stop(
 			`Could not reach ${ BASE_URL } to check ${ tag }: ${ error.message }`
 		);
@@ -161,8 +171,7 @@ function checkRepositoryAbsent( repo ) {
 	try {
 		run( 'gh', [ 'repo', 'view', repo, '--json', 'name' ] );
 	} catch ( error ) {
-		if ( /Could not resolve to a Repository/.test( error.message ) )
-			return;
+		if ( /Could not resolve to a Repository/.test( error.message ) ) return;
 		throw new Stop(
 			`Could not check whether ${ repo } exists: ${ error.message }`
 		);
@@ -246,13 +255,153 @@ function prepare( values ) {
 	};
 }
 
+/**
+ * Stops if Node.js or npm are older than the release requires. Only the form
+ * `>=X.Y.Z`, which the base uses, is checked.
+ *
+ * @param {string} root       Directory of the release.
+ * @param {string} npmVersion Installed npm version.
+ */
+function checkEngines( root, npmVersion ) {
+	const { engines = {} } = JSON.parse(
+		readFileSync( join( root, 'package.json' ), 'utf8' )
+	);
+	const installed = { node: process.version, npm: npmVersion };
+	const tooOld = Object.entries( installed )
+		.filter( ( [ tool, version ] ) => {
+			const required = /^>=(\d+\.\d+\.\d+)$/.exec(
+				engines[ tool ] ?? ''
+			);
+			return required && compareVersions( version, required[ 1 ] ) < 0;
+		} )
+		.map(
+			( [ tool, version ] ) =>
+				`${ tool } ${ version } is installed, the release needs ${ engines[ tool ] }.`
+		);
+	if ( tooOld.length ) throw new Stop( tooOld.join( '\n' ) );
+}
+
+/**
+ * Fetches the release and initializes it next to the target, then moves it
+ * there. The target appears only if init accepted the values.
+ *
+ * @param {Object} plan Result of prepare().
+ */
+function fetchAndInit( plan ) {
+	const temporary = mkdtempSync(
+		join( dirname( plan.target ), '.wppb-create-' )
+	);
+	try {
+		const source = join( temporary, 'plugin' );
+		try {
+			run( 'git', [
+				'clone',
+				'--quiet',
+				'--depth=1',
+				`--branch=${ plan.tag }`,
+				'--config=advice.detachedHead=false',
+				BASE_URL,
+				source,
+			] );
+		} catch ( error ) {
+			throw new Stop(
+				`Could not fetch ${ plan.tag }: ${ error.message }`
+			);
+		}
+		rmSync( join( source, '.git' ), { recursive: true, force: true } );
+		checkEngines( source, plan.npmVersion );
+		const values = {
+			name: plan.name,
+			slug: plan.slug,
+			author: plan.author,
+			repo: plan.repo,
+			...Object.fromEntries(
+				INIT_OPTIONS.filter( ( option ) => plan[ option ] ).map(
+					( option ) => [ option, plan[ option ] ]
+				)
+			),
+		};
+		try {
+			run(
+				process.execPath,
+				[
+					'scripts/init-template.mjs',
+					...Object.entries( values ).map(
+						( [ option, value ] ) => `--${ option }=${ value }`
+					),
+				],
+				{ cwd: source }
+			);
+		} catch ( error ) {
+			throw new Stop( error.message );
+		}
+		renameSync( source, plan.target );
+	} finally {
+		rmSync( temporary, { recursive: true, force: true } );
+	}
+}
+
+const publishCommand = ( plan ) =>
+	`gh repo create ${ plan.repo } --${ plan.public ? 'public' : 'private' } --source=. --remote=origin --push`;
+
+/**
+ * Installs, formats, translates and commits the plugin. A failure keeps the
+ * directory and names the steps that are left.
+ *
+ * @param {Object} plan Result of prepare().
+ */
+function build( plan ) {
+	const steps = [
+		[ 'npm', 'ci' ],
+		[ 'npm', 'run', 'format' ],
+		[ 'npm', 'run', 'i18n:generate' ],
+		[ 'git', 'init', '--quiet', '-b', 'main' ],
+		[ 'git', 'add', '-A' ],
+		[
+			'git',
+			'commit',
+			'--quiet',
+			'-m',
+			`Create ${ plan.name } from wp-plugin-base ${ plan.tag }`,
+		],
+	];
+	steps.forEach( ( [ command, ...args ], index ) => {
+		try {
+			execFileSync( command, args, {
+				cwd: plan.target,
+				stdio: 'inherit',
+			} );
+		} catch {
+			const left = steps
+				.slice( index )
+				.map( ( step ) => `  ${ step.join( ' ' ) }` )
+				.concat( `  ${ publishCommand( plan ) }` );
+			throw new Stop(
+				`${ command } ${ args.join( ' ' ) } failed in ${ plan.target }.\n` +
+					'The directory stays, and nothing was created on GitHub. ' +
+					'Fix the cause, then run the remaining steps there:\n' +
+					left.join( '\n' )
+			);
+		}
+	} );
+}
+
 function main() {
 	const values = readOptions();
 	if ( values.help ) {
 		process.stdout.write( USAGE );
 		return;
 	}
-	prepare( values );
+	const plan = prepare( values );
+	fetchAndInit( plan );
+	build( plan );
+	if ( plan.dryRun ) {
+		console.log(
+			`\nCreated ${ plan.target } from wp-plugin-base ${ plan.tag }; ` +
+				'dry run, so nothing was published. To publish it:\n' +
+				`  cd ${ plan.target }\n  ${ publishCommand( plan ) }`
+		);
+	}
 }
 
 try {

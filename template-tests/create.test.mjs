@@ -260,3 +260,151 @@ describe( 'create stops before writing anything', { concurrency: true }, () => {
 		assert.match( result.stdout, /--dry-run/ );
 	} );
 } );
+
+describe( 'create builds the plugin', { concurrency: true }, () => {
+	const plugin = [ '--name', 'My Plugin', '--slug', 'my-plugin' ];
+	// One dry run from the newest release, shared by the tests that read it.
+	const cleanups = [];
+	let created;
+	let target;
+	before( () => {
+		const context = { after: ( cleanup ) => cleanups.push( cleanup ) };
+		created = createRun( context );
+		created.result = created.run( ...plugin, '--dry-run' );
+		target = join( created.dir, 'my-plugin' );
+	} );
+	after( () => cleanups.forEach( ( cleanup ) => cleanup() ) );
+
+	const succeeded = ( result ) =>
+		assert.equal( result.status, 0, result.stderr + result.stdout );
+
+	test( 'from the newest release by version order', () => {
+		succeeded( created.result );
+		assert.equal(
+			readJson( target, 'template-meta/base-lock.json' ).baseVersion,
+			'v0.10.0'
+		);
+	} );
+
+	test( 'as one commit on main', () => {
+		succeeded( created.result );
+		assert.equal(
+			git( target, 'log', '--format=%s' ),
+			'Create My Plugin from wp-plugin-base v0.10.0'
+		);
+		assert.equal( git( target, 'branch', '--show-current' ), 'main' );
+		assert.equal( git( target, 'status', '--porcelain' ), '' );
+	} );
+
+	test( 'installs, formats and translates in the new directory', () => {
+		succeeded( created.result );
+		const npm = created
+			.calls()
+			.filter(
+				( { tool, args } ) =>
+					tool === 'npm' && args[ 0 ] !== '--version'
+			);
+		assert.deepEqual(
+			npm.map( ( { args } ) => args.join( ' ' ) ),
+			[ 'ci', 'run format', 'run i18n:generate' ]
+		);
+		for ( const { cwd } of npm ) assert.equal( cwd, target );
+	} );
+
+	test( 'without drift or placeholders', () => {
+		succeeded( created.result );
+		const audit = spawnSync(
+			process.execPath,
+			[ 'scripts/base-audit.mjs', '--json' ],
+			{
+				cwd: target,
+				encoding: 'utf8',
+				env: {
+					...env,
+					PATH: `${ created.bin }${ delimiter }${ process.env.PATH }`,
+				},
+			}
+		);
+		succeeded( audit );
+		const report = JSON.parse( audit.stdout );
+		assert.equal( report.releaseCheck, 'up-to-date' );
+		const changed = Object.entries( report.files ).filter(
+			( [ , { status } ] ) => status !== 'unchanged'
+		);
+		assert.deepEqual( changed, [] );
+		const tokens = spawnSync(
+			'git',
+			[ 'grep', '-lE', '(^|[^$])\\{\\{[A-Z_]+\\}\\}' ],
+			{ cwd: target, encoding: 'utf8' }
+		);
+		assert.deepEqual( tokens.stdout.trim().split( '\n' ), [
+			'docs/using-the-base/build.md',
+			'scripts/init-template.mjs',
+		] );
+	} );
+
+	test( 'from a given release', ( t ) => {
+		const { dir, run } = createRun( t );
+		succeeded( run( ...plugin, '--base', 'v0.9.0', '--dry-run' ) );
+		assert.equal(
+			readJson( join( dir, 'my-plugin' ), 'template-meta/base-lock.json' )
+				.baseVersion,
+			'v0.9.0'
+		);
+	} );
+
+	test( 'with a repository name that differs from the slug', ( t ) => {
+		const { dir, run } = createRun( t );
+		const name = 'My "Quoted" & Plugin';
+		succeeded(
+			run(
+				'--name',
+				name,
+				'--slug',
+				'my-plugin',
+				'--repo',
+				'octocat/other-name',
+				'--dry-run'
+			)
+		);
+		const root = join( dir, 'other-name' );
+		const config = readJson( root, 'plugin.config.json' );
+		assert.equal( config.slug, 'my-plugin' );
+		assert.equal( config.repo, 'octocat/other-name' );
+		assert.equal( config.name, name );
+		assert.ok( existsSync( join( root, 'my-plugin.php' ) ) );
+		assert.deepEqual( readdirSync( dir ), [ 'other-name' ] );
+	} );
+
+	test( 'not with an invalid slug', ( t ) => {
+		const { dir, run } = createRun( t );
+		const result = run(
+			'--name',
+			'Viewer',
+			'--slug',
+			'3d-viewer',
+			'--dry-run'
+		);
+		assert.equal( result.status, 1, result.stdout );
+		assert.match( result.stderr, /--slug/ );
+		assert.deepEqual( readdirSync( dir ), [] );
+	} );
+
+	test( 'not if the release needs a newer Node.js', ( t ) => {
+		const { dir, run } = createRun( t );
+		const result = run( ...plugin, '--base', 'v0.5.0', '--dry-run' );
+		assert.equal( result.status, 1, result.stdout );
+		assert.match( result.stderr, />=99\.0\.0/ );
+		assert.deepEqual( readdirSync( dir ), [] );
+	} );
+
+	test( 'keeps the directory if a step fails', ( t ) => {
+		const { dir, run, calls } = createRun( t, { failNpm: 'format' } );
+		const result = run( ...plugin );
+		assert.equal( result.status, 1, result.stdout );
+		assert.match( result.stderr, /npm run format/ );
+		assert.ok( result.stderr.includes( join( dir, 'my-plugin' ) ) );
+		assert.ok( existsSync( join( dir, 'my-plugin', 'my-plugin.php' ) ) );
+		assert.ok( ! published( calls() ) );
+	} );
+} );

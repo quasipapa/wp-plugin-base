@@ -35,7 +35,8 @@ your agent's skill directory, for example `.agents/skills/`.
 release, and a running Docker. It checks all of them, the tag, and that
 neither the repository nor the directory exists before it writes anything. If a
 later step fails, the directory stays, and the message lists the remaining
-steps.
+steps. Only the last step reaches GitHub; if its push fails after the
+repository was created, the message says how to push.
 
 ## Rules of your plugin
 

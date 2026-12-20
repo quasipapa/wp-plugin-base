@@ -50,7 +50,12 @@ if ( tool === 'gh' ) {
 		if ( sub === 'user' ) console.log( 'octocat' );
 		else process.stdout.write( config.releases.map( ( tag ) => tag + '\\n' ).join( '' ) );
 	}
-	if ( command === 'repo' && sub === 'view' && ! config.existing.includes( args[ 2 ] ) )
+	// With pushFails, gh repo create creates the repository and then fails.
+	const created = () =>
+		readFileSync( join( __dirname, 'calls.jsonl' ), 'utf8' ).includes( '"create"' );
+	if ( command === 'repo' && sub === 'create' && config.pushFails )
+		fail( 'failed to run git: git push: exit status 128' );
+	if ( command === 'repo' && sub === 'view' && ! config.existing.includes( args[ 2 ] ) && ! ( config.pushFails && created() ) )
 		fail( "GraphQL: Could not resolve to a Repository with the name '" + args[ 2 ] + "'." );
 } else if ( tool === 'npm' ) {
 	if ( args[ 0 ] === '--version' ) console.log( '11.16.0' );
@@ -127,6 +132,7 @@ after( () => {
  * @param {string[]} [stubs.existing] Repositories that exist on GitHub.
  * @param {string}   [stubs.failNpm]  npm script that fails.
  * @param {boolean}  [stubs.noDocker] Docker is not running.
+ * @param {boolean}  [stubs.pushFails] gh repo create creates, then fails.
  * @return {Object} The parent directory and helpers.
  */
 function createRun( t, stubs = {} ) {
@@ -433,6 +439,19 @@ describe( 'create publishes', { concurrency: true }, () => {
 			] );
 		} );
 	}
+
+	test( 'advises a push if the repository exists but the push failed', ( t ) => {
+		const { dir, run } = createRun( t, { pushFails: true } );
+		const result = run( ...plugin );
+		assert.equal( result.status, 1, result.stdout );
+		assert.match( result.stderr, /octocat\/my-plugin was created/ );
+		assert.ok(
+			result.stderr.includes( `cd ${ join( dir, 'my-plugin' ) }` ),
+			result.stderr
+		);
+		assert.match( result.stderr, /git push -u origin main/ );
+		assert.doesNotMatch( result.stderr, /gh repo create/ );
+	} );
 
 	test( 'nothing in a dry run', ( t ) => {
 		const { run, calls } = createRun( t );

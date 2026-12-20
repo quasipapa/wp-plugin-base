@@ -419,10 +419,25 @@ function main() {
 			{ stdio: 'inherit' }
 		);
 	} catch {
+		// gh creates the repository before it pushes, so it may exist now.
+		let created = true;
+		try {
+			run( 'gh', [ 'repo', 'view', plan.repo, '--json', 'name' ] );
+		} catch {
+			created = false;
+		}
+		if ( created )
+			throw new Stop(
+				`${ plan.repo } was created, but the push failed. The plugin is ` +
+					`committed in ${ plan.target }. Push it from there:\n` +
+					`  cd ${ plan.target }\n` +
+					`  git remote get-url origin || git remote add origin https://github.com/${ plan.repo }.git\n` +
+					'  git push -u origin main'
+			);
 		throw new Stop(
-			`gh repo create ${ plan.repo } failed. The plugin is committed in ${ plan.target }. ` +
-				`Check on GitHub whether ${ plan.repo } exists, then publish from there with:\n` +
-				`  ${ publishCommand( plan ) }`
+			`Creating ${ plan.repo } failed; nothing was created on GitHub. The ` +
+				`plugin is committed in ${ plan.target }. Publish it from there:\n` +
+				`  cd ${ plan.target }\n  ${ publishCommand( plan ) }`
 		);
 	}
 	console.log(

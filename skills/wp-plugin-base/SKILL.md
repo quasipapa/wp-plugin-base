@@ -38,7 +38,9 @@ and that the release's `init-template.mjs` accepts the values. Then it fetches
 the release, initializes it, runs `npm ci`, `npm run composer:install`,
 `npm run format` and `npm run i18n:generate`, and commits everything on `main`. Without `--dry-run`
 it finally creates the repository and pushes. If a step fails, the directory
-stays and the message lists the remaining steps; nothing exists on GitHub yet.
+stays and the message lists the remaining steps. Up to the last step nothing
+exists on GitHub; if the push fails after the repository was created, the
+message says how to push.
 
 Before a run without `--dry-run`, confirm the repository name and visibility
 with the user: it creates a GitHub repository. Prefer a dry run first.

@@ -86,8 +86,9 @@ The guides have a related defect: `README.md` and
 | `template-tests/create.test.mjs` | baseOnly (via `template-tests/`) | tests |
 
 `skills/` is added to `baseOnly` in `template-meta/file-classes.json`.
-`quasipapa/wp-plugin-base-skill` gets a README that points here and is then
-archived (maintainer).
+After the merge the maintainer deletes `quasipapa/wp-plugin-base-skill`. Its
+only release never worked, and the maintainer expects no other users. GitHub
+can restore a deleted repository for 90 days.
 
 ### Skill content
 

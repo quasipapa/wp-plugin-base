@@ -62,6 +62,8 @@ jobs:
               run: node scripts/lib/print-github-env.mjs
             - name: Run complete quality gate and WordPress smoke tests
               run: npm run test:local
+            - name: Run E2E against the declared WordPress and PHP minimum
+              run: npm run test:minimum
             - name: Verify tag and project versions agree
               env:
                   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
@@ -70,9 +72,9 @@ jobs:
               run: npm run plugin:zip
             - name: Verify release package contents and checksum
               run: npm run check:package
-            # 0.x versions are alpha releases: published as pre-releases and
-            # titled "<tag> Alpha". This step also runs on workflow_dispatch so
-            # that a dry run shows the release type and title a tag would publish.
+            # Implements the release naming rules in
+            # docs/operations/releases.md#naming. Runs on workflow_dispatch too,
+            # so that a dry run shows the type and title a tag would publish.
             - name: Determine release type
               id: release-type
               env:

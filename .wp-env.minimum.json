@@ -1,0 +1,17 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"core": "WordPress/WordPress#6.6-branch",
+	"phpVersion": "8.0",
+	"mappings": {
+		"wp-content/plugins/{{SLUG}}": "."
+	},
+	"lifecycleScripts": {
+		"afterStart": "npx wp-env run --config=.wp-env.minimum.json cli wp core update-db && npx wp-env run --config=.wp-env.minimum.json cli wp plugin install plugin-check --activate && npx wp-env run --config=.wp-env.minimum.json cli wp plugin activate {{SLUG}}"
+	},
+	"port": 8890,
+	"testsEnvironment": false,
+	"config": {
+		"WP_DEBUG": true,
+		"SCRIPT_DEBUG": true
+	}
+}

@@ -218,6 +218,7 @@ const jobs = [
 	'php',
 	'javascript',
 	'wordpress',
+	'wordpress-minimum',
 	'ci-artifact',
 ];
 for ( const [ classification, selected ] of Object.entries( {
@@ -390,6 +391,42 @@ test( 'Workflows upload and publish the ZIP that plugin:zip builds', () => {
 		}
 	}
 	assert.deepEqual( users, [ 'ci.yml ci-artifact', 'release.yml release' ] );
+} );
+
+test( 'CI cancels only outdated pull-request runs and verifies every main commit', () => {
+	const workflow = readFileSync( '.github/workflows/ci.yml', 'utf8' );
+	const block = workflow.match( /^concurrency:\n((?:[ \t]+.*\n)+)/m )?.[ 1 ];
+	assert.ok( block, 'ci.yml declares a top-level concurrency block' );
+	assert.match(
+		block,
+		/group:.*github\.event_name == 'pull_request' && github\.ref \|\| github\.sha/
+	);
+	assert.match(
+		block,
+		/cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/
+	);
+} );
+
+test( 'CI and release run the WordPress minimum lane', () => {
+	const ci = readFileSync( '.github/workflows/ci.yml', 'utf8' );
+	const job = ci.match(
+		/^ {4}wordpress-minimum:\n((?: {8}.*\n|\n)+)/m
+	)?.[ 1 ];
+	assert.ok( job, 'ci.yml has a wordpress-minimum job' );
+	assert.match( job, /run: npm run test:minimum/ );
+	assert.match( job, /run: npm run init:example/ );
+	assert.match(
+		ci,
+		/ci-artifact:[\s\S]*?needs:[\s\S]*?wordpress-minimum[\s\S]*?steps:/
+	);
+	const release = readFileSync( '.github/workflows/release.yml', 'utf8' );
+	assert.ok(
+		release.indexOf( 'run: npm run test:minimum' ) >
+			release.indexOf( 'run: npm run test:local' ),
+		'release.yml runs test:minimum after test:local'
+	);
+	const { scripts } = JSON.parse( readFileSync( 'package.json', 'utf8' ) );
+	assert.equal( scripts[ 'test:minimum' ], 'sh scripts/minimum-tests.sh' );
 } );
 
 test( 'Raw HTML destinations are checked while HTML comments are ignored', () => {

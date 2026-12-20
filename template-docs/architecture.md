@@ -92,8 +92,9 @@ must work with every release from v0.2.0 on.
 3. Move the result to the target. The temporary directory is removed in any
    case, so a failure up to here leaves nothing behind.
 4. `npm ci`, `npm run composer:install`, `npm run format`,
-   `npm run i18n:generate`, then one commit on `main`. It includes the
-   `composer.lock` that Composer resolved, because the base has none. A failure keeps the directory and lists the remaining steps.
+   `npm run i18n:generate`, then one commit on `main`. Releases up to v0.2.0
+   have no `composer.lock`; the commit then includes the one that Composer
+   resolved. A failure keeps the directory and lists the remaining steps.
 5. `gh repo create --source --push`, unless `--dry-run`.
 
 `template-tests/create.test.mjs` runs it against a local base with stubs for

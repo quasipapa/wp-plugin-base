@@ -16,9 +16,12 @@ on:
             ]
     workflow_dispatch:
 
+# Pull requests share one group per ref so a new push cancels the outdated run.
+# Every other event (pushes to main, dispatches) gets its own group per commit,
+# so each merge commit on main is verified completely and never displaced.
 concurrency:
-    group: ci-${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+    group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
     contents: read
@@ -188,10 +191,39 @@ jobs:
             - name: Run WordPress and browser quality gate
               run: npm run test:local
 
+    wordpress-minimum:
+        name: WordPress minimum integration
+        needs: changes
+        if: needs.changes.outputs.classification == 'full'
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Set up Node.js
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+                  cache: npm
+            - name: Install JavaScript dependencies
+              run: npm ci
+            - name: Initialize the template with the example values
+              run: npm run init:example
+            - name: Run E2E against the declared WordPress and PHP minimum
+              run: npm run test:minimum
+
     ci-artifact:
         name: Upload CI plugin artifact
         runs-on: ubuntu-24.04
-        needs: [changes, docs, build-and-version, php, javascript, wordpress]
+        needs:
+            [
+                changes,
+                docs,
+                build-and-version,
+                php,
+                javascript,
+                wordpress,
+                wordpress-minimum,
+            ]
         if: needs.changes.outputs.classification == 'full'
         permissions:
             contents: read
@@ -236,6 +268,7 @@ jobs:
                 php,
                 javascript,
                 wordpress,
+                wordpress-minimum,
                 ci-artifact,
             ]
         runs-on: ubuntu-24.04

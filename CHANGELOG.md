@@ -14,8 +14,39 @@ scope: base
   checks everything before it writes anything, formats, generates the
   translations, commits and publishes as the last step; `--dry-run` stops
   before that. See [ADR 0008](template-docs/decisions/0008-skill-in-base.md).
+- Minimum lane: `npm run test:minimum` runs Plugin Check and the WordPress E2E
+  tests in `tests/e2e/` on the declared WordPress and PHP minimums
+  (`.wp-env.minimum.json`). CI runs it as the required job **WordPress minimum
+  integration**, and `release.yml` runs it before publishing. The example block
+  has an E2E test. See
+  [ADR 0009](template-docs/decisions/0009-wordpress-6-6-minimum.md).
+- `composer.lock`, taken over from `youtube-player`. `init` updates its
+  `content-hash` for the new package name, and `npm run test:ci` checks that the
+  lock matches `composer.json`.
+- Skeletons for the documents that the documentation policy names: ideas,
+  roadmap, traceability, coverage, manual acceptance and audits. With them,
+  `npm run check:docs` checks that every requirement appears in the coverage
+  matrix and every idea and roadmap outcome in the traceability index.
+- Issue templates for bug reports and work items.
+- `docs/operations/ci.md` describes how to protect `main` in a plugin with the
+  same ruleset as the base.
 
 ### Changed
+
+- Plugins require WordPress 6.6 instead of 6.1. Earlier versions lack the
+  `react-jsx-runtime` script on which the built editor script depends, so the
+  block could not be edited there.
+- The complete gate tests WordPress 7.2, which `readme.txt` declares as
+  `Tested up to`. `npm run check:docs` keeps both equal, and keeps the minimum
+  lane equal to the declared minimums.
+- Every commit on `main` gets its own CI run. Before, a second merge cancelled
+  the run of the first one.
+- All wp-env calls go through `scripts/wp-env.sh` and share `.wp-env-home/`.
+  `test:local` and `test:minimum` stop their environment after success and keep
+  it after a failure; `WPPB_KEEP_WP_ENV=1` keeps it in both cases.
+- The documentation policy has a single-source rule, marks `user/` and
+  `integrations/` as needed only when a plugin has such content, and no longer
+  mentions MCP or Codex. The pull request template asks about restated rules.
 
 - The README and the build guide create a plugin from a release tag instead of
   `gh repo create --template`, which copied `main`.
@@ -28,6 +59,20 @@ scope: base
   describes. `quasipapa/wp-plugin-base-skill` is no longer maintained.
 - Optional: add the paragraph about agent rules from
   `template-meta/project/AGENTS.md` to your `AGENTS.md`.
+- Raise the WordPress minimum to 6.6: `Requires at least: 6.6` in the plugin
+  header and `readme.txt`, `Tested up to: 7.2` in `readme.txt`, and the minimum
+  in NFR-001 (`docs/requirements/quality.md`), `SECURITY.md` and `AGENTS.md`.
+  `npm run check:docs` fails until the plugin header, `readme.txt` and NFR-001
+  match `.wp-env.minimum.json` and `.wp-env.test.json`.
+- Add at least one WordPress E2E test to `tests/e2e/`. The minimum lane fails
+  without one. `tests/e2e/example-block.pw.js` of this release is a start:
+  replace `{{SLUG}}` with your slug and adapt it to your block.
+- Optional: copy the documentation skeletons (`docs/ideas.md`,
+  `docs/roadmap.md`, `docs/traceability.md`, `docs/testing/coverage.md`,
+  `docs/testing/manual-acceptance.md`, `docs/audits/index.md`) and link them
+  from `docs/index.md`. `check:docs` checks coverage and traceability only when
+  these files exist.
+- Optional: protect `main` as `docs/operations/ci.md` describes.
 
 ### Fixed
 

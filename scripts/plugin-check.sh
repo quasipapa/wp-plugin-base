@@ -5,6 +5,9 @@ set -eu
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_root"
 eval "$(node scripts/lib/print-config.mjs)"
+# The complete gate checks the integration site; the minimum lane passes
+# WPPB_WP_ENV_CONFIG=.wp-env.minimum.json to check the declared minimum.
+config="${WPPB_WP_ENV_CONFIG:-.wp-env.test.json}"
 staging_root="$project_root/.plugin-check"
 plugin_dir="$staging_root/$SLUG"
 
@@ -20,7 +23,7 @@ for dir in $PACKAGE_DIRS; do
 	[ -d "$dir" ] && cp -R "$dir" "$plugin_dir/" || true
 done
 
-"$project_root/node_modules/.bin/wp-env" run --config="$project_root/.wp-env.test.json" cli -- \
+sh "$project_root/scripts/wp-env.sh" run --config="$project_root/$config" cli -- \
 	wp plugin check "wp-content/plugins/$SLUG/.plugin-check/$SLUG" \
 	--require=wp-content/plugins/plugin-check/cli.php \
 	--format=strict-table \

@@ -19,3 +19,4 @@ for derived plugins.
 | [0006](0006-pre-releases.md) | `0.x` releases are pre-releases |
 | [0007](0007-separate-release-workflows.md) | Base and plugins publish with separate workflows |
 | [0008](0008-skill-in-base.md) | The agent skill lives in the base repository |
+| [0009](0009-wordpress-6-6-minimum.md) | Plugins require WordPress 6.6 and test the minimum |

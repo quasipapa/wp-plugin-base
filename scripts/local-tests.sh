@@ -1,56 +1,66 @@
 #!/bin/sh
 
+# Complete local quality gate: isolated WordPress environment, source gate,
+# Plugin Check and all Playwright suites. After a successful run the WordPress
+# test environment is stopped; after a failure it is left running for
+# inspection. Set WPPB_KEEP_WP_ENV=1 to keep it running after success as well.
+
 set -eu
 
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 container_name="wppb-playwright-local-$$"
-# The browser server must run the version of the test package; Playwright refuses
-# to connect across minor versions.
-playwright_version=$(node -p "require('$project_root/package.json').devDependencies['@playwright/test']")
-
-# Keep wp-env's generated Docker configuration inside the project when the
-# quality gate runs in a restricted or disposable WSL environment.
-export WP_ENV_HOME="${WP_ENV_HOME:-$project_root/.wp-env-home}"
+base_url=http://localhost:8889
+environment_started=0
+playwright_started=0
 
 cd "$project_root"
 
+. "$project_root/scripts/playwright-server.sh"
+
+finish() {
+	status=$?
+	if [ "$playwright_started" = 1 ]; then
+		stop_playwright_server "$container_name"
+	fi
+	if [ "$status" -ne 0 ] && [ "$environment_started" = 1 ]; then
+		printf '%s\n' "The WordPress test environment at $base_url is left running for inspection. Stop it with: npm run env:test:stop" >&2
+	fi
+	exit "$status"
+}
+
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+stop_environment() {
+	if [ "${WPPB_KEEP_WP_ENV:-0}" = 1 ]; then
+		printf '%s\n' "WPPB_KEEP_WP_ENV=1: the WordPress test environment keeps running at $base_url. Stop it with: npm run env:test:stop"
+	else
+		npm run env:test:stop
+	fi
+}
+
 npm run composer:install
+environment_started=1
 npm run env:test:start
 npm run check
 npm run test:plugin-check
 
 if [ -n "${PW_TEST_CONNECT_WS_ENDPOINT:-}" ]; then
-	WP_E2E_BASE_URL="${WP_E2E_BASE_URL:-http://localhost:8889}" npm run test:browser
+	WP_E2E_BASE_URL="${WP_E2E_BASE_URL:-$base_url}" npm run test:browser
 	PW_TEST_CONNECT_WS_ENDPOINT="$PW_TEST_CONNECT_WS_ENDPOINT" npm run test:js:browser
+	stop_environment
 	exit 0
 fi
 
-cleanup() {
-	docker rm -f "$container_name" >/dev/null 2>&1 || true
-}
+playwright_started=1
+start_playwright_server "$container_name" 9323
 
-trap cleanup EXIT HUP INT TERM
-
-docker run --detach --rm --init --shm-size=1g --network host \
-	--name "$container_name" \
-	--user pwuser \
-	--workdir /home/pwuser \
-	"mcr.microsoft.com/playwright:v${playwright_version}-noble" \
-	npx --yes "playwright@${playwright_version}" run-server \
-	--port 9323 --host 127.0.0.1 >/dev/null
-
-attempt=0
-until docker logs "$container_name" 2>&1 | grep -q 'Listening'; do
-	attempt=$((attempt + 1))
-	if [ "$attempt" -ge 30 ]; then
-		printf '%s\n' 'Playwright browser server did not become ready.' >&2
-		exit 1
-	fi
-	sleep 1
-done
-
-WP_E2E_BASE_URL=http://localhost:8889 \
+WP_E2E_BASE_URL="$base_url" \
 	PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:9323/ \
 	npm run test:browser
 
 PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:9323/ npm run test:js:browser
+
+stop_environment

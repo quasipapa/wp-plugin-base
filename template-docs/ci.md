@@ -59,8 +59,9 @@ change the steps.
   declares it as an optional peer, which npm 11 does not install and Dependabot
   drops from the lockfile. `scripts/ci.test.mjs` guards this.
 - `npm run check` needs Docker for the Composer and WP-CLI containers, but no
-  running WordPress site. Only the `wordpress` job starts one.
-- The Playwright server in `scripts/local-tests.sh` takes its version from
+  running WordPress site. Only the `wordpress` and `wordpress-minimum` jobs
+  start one.
+- The Playwright server in `scripts/playwright-server.sh` takes its version from
   `@playwright/test` in `package.json`, so a Dependabot update of that package
   needs no second change.
 
@@ -91,15 +92,19 @@ The `Protect main` ruleset applies to everyone, including administrators:
 When several pull requests are open, merge them one at a time:
 
 1. Merge a pull request whose **CI gate** passed on the current `main`.
-2. Wait for the CI run on `main`. A further merge would cancel it.
-3. Update the next pull request with `gh pr update-branch <number>`, or with the
+2. Update the next pull request with `gh pr update-branch <number>`, or with the
    comment `@dependabot rebase`, and wait for its new **CI gate** result.
 
 GitHub deletes the branch of a merged pull request automatically. Branches of
 pull requests closed without a merge have to be deleted by hand.
 
+Every commit on `main` gets its own CI run, so a second merge does not cancel
+the run of the first one. Pull request runs still cancel the run of their
+previous commit.
+
 The ruleset and the automatic deletion are settings of this repository. Derived
-plugins do not inherit them.
+plugins do not inherit them; `docs/operations/ci.md` gives the commands that
+set up the same rules.
 
 ## Gotchas when changing the template
 

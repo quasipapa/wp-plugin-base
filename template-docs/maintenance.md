@@ -21,6 +21,31 @@ The counterpart for derived plugins is `docs/operations/maintenance.md`.
 - Derived plugins receive toolchain changes only with a base release. Add a
   migration note to `CHANGELOG.md` when they have to act.
 
+## Changes from youtube-player
+
+`quasipapa/youtube-player` is where tooling changes are proven first. The base
+takes them over deliberately; it is not a live dependency.
+
+1. Before a base release, list the commits since the last sync that change
+   `scripts/`, `.github/`, `package.json`, the wp-env, Playwright, Vitest,
+   ESLint, PHPCS or PHPUnit configuration, Composer files or `.gitignore`. The
+   last sync record names its last reviewed commit.
+2. Mark each commit as adopted, not applicable or deferred, with the reason,
+   in a dated record in [`audits/`](audits/). Also compare the current files of
+   both repositories, because several commits can change one file.
+3. Adopt in a generic form: the slug and other names come from
+   `plugin.config.json` through `scripts/lib/print-config.mjs` or `{{…}}`
+   tokens, environment variables start with `WPPB_`, and versions that
+   `package.json` already declares are read from there.
+4. Add a migration note to `CHANGELOG.md` when plugins have to act, for example
+   because a seeded file changes.
+
+Last sync: [2026-12-20](audits/youtube-player-sync-2026-12-20.md), up to
+youtube-player `523d69d`.
+
+Changes in the other direction reach youtube-player only after it has moved
+onto the base; that is a separate issue after WP7.
+
 ## Overrides
 
 | Entry | Reason | Remove when |

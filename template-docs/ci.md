@@ -35,6 +35,29 @@ directly on their tree.
   `@playwright/test` in `package.json`, so a Dependabot update of that package
   needs no second change.
 
+## Merging into main
+
+The `Protect main` ruleset applies to everyone, including administrators:
+
+- Changes reach `main` only through a pull request. Force-pushes and deleting
+  the branch are blocked.
+- **CI gate** must pass, and the branch must be up to date with `main`.
+- Review conversations must be resolved. No fixed number of approvals is
+  required.
+
+When several pull requests are open, merge them one at a time:
+
+1. Merge a pull request whose **CI gate** passed on the current `main`.
+2. Wait for the CI run on `main`. A further merge would cancel it.
+3. Update the next pull request with `gh pr update-branch <number>`, or with the
+   comment `@dependabot rebase`, and wait for its new **CI gate** result.
+
+GitHub deletes the branch of a merged pull request automatically. Branches of
+pull requests closed without a merge have to be deleted by hand.
+
+The ruleset and the automatic deletion are settings of this repository. Derived
+plugins do not inherit them.
+
 ## Gotchas when changing the template
 
 - Do not add lines above `__( ... )` calls in `src/edit.jsx` (or any file

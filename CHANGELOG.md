@@ -4,6 +4,14 @@ scope: base
 
 # Changelog — wp-plugin-base
 
+## Unreleased
+
+### Fixed
+
+- Release notes of the base and the changelog in upgrade pull requests no longer
+  break mid-sentence. GitHub shows every line break there, so wrapped lines of
+  paragraphs and list items are joined.
+
 ## v0.2.0
 
 ### Changed

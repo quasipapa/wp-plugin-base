@@ -100,7 +100,8 @@ version. Never move, delete or reuse a tag; plugins may already reference it.
 3. initializes the example plugin and runs `npm run test:local`;
 4. builds and checks the ZIP of the example plugin;
 5. publishes the release with the changelog section as notes, only for a pushed
-   tag. Relative links in the notes are turned into links to the files at the
+   tag. Wrapped lines are joined, because GitHub shows every line break in
+   release notes, and relative links are turned into links to the files at the
    tag.
 
 The release has no files attached: `create` and the upgrade fetch the tag

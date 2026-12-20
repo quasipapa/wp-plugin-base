@@ -59,6 +59,21 @@ describe( 'base release', () => {
 		);
 	} );
 
+	test( 'joins wrapped lines, which GitHub would show as breaks', () => {
+		const { notes } = checkRelease( {
+			tag: 'v0.2.0',
+			base,
+			changelog: changelog.replace(
+				'- Releases.',
+				'- Releases with\n  wrapped lines.\n- Next.'
+			),
+		} );
+		assert.equal(
+			notes,
+			'### Added\n\n- Releases with wrapped lines.\n- Next.\n'
+		);
+	} );
+
 	test( 'publishes 1.0.0 and later as regular releases', () => {
 		const result = checkRelease( {
 			tag: 'v1.0.0',

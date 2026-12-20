@@ -145,6 +145,40 @@ export function changelogBetween( changelog, from, to ) {
 		.join( '\n\n' );
 }
 
+/**
+ * Joins the lines of wrapped paragraphs and list items. GitHub shows every line
+ * break in release notes and pull request bodies, so a changelog wrapped at 80
+ * columns would break mid-sentence there.
+ *
+ * Headings, list items, tables, quotes, code blocks and hard breaks (two spaces
+ * or a backslash at the end of a line) keep their line breaks.
+ *
+ * @param {string} markdown Markdown text.
+ * @return {string} The text with one line per paragraph and list item.
+ */
+export function unwrapMarkdown( markdown ) {
+	const startsBlock = /^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>|\||```|~~~|<)/;
+	const endsLine = ( line ) =>
+		/^\s*(?:#{1,6}\s|>|\||```|~~~)/.test( line ) ||
+		/(?: {2}|\\)$/.test( line );
+	const lines = [];
+	let fenced = false;
+	for ( const line of markdown.split( '\n' ) ) {
+		const previous = lines.at( -1 );
+		if (
+			! fenced &&
+			previous?.trim() &&
+			line.trim() &&
+			! startsBlock.test( line ) &&
+			! endsLine( previous )
+		)
+			lines[ lines.length - 1 ] = `${ previous } ${ line.trim() }`;
+		else lines.push( line );
+		if ( /^\s*(?:```|~~~)/.test( line ) ) fenced = ! fenced;
+	}
+	return lines.join( '\n' );
+}
+
 /** Heading per status, in the order of the report. */
 const groups = {
 	conflict: 'Conflicts: changed in the plugin and in the base, not updated',
@@ -221,7 +255,7 @@ export function formatReport( { plan, repo, from, to, changelog } ) {
 			: 'No conflicts.',
 		formatPlan( plan ),
 		changelog &&
-			`## Changelog of the base\n\n${ changelog
+			`## Changelog of the base\n\n${ unwrapMarkdown( changelog )
 				.replace( /^##/gm, '###' )
 				.replace(
 					/\]\((?![a-z][a-z0-9+.-]*:|#)([^)]+)\)/gi,

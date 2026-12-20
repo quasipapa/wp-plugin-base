@@ -19,8 +19,8 @@ base version are the guides in `docs/using-the-base/`.
 npx skills add https://github.com/quasipapa/wp-plugin-base/tree/<tag>/skills/wp-plugin-base
 ```
 
-`<tag>` is the newest [release](https://github.com/quasipapa/wp-plugin-base/releases).
-Alternatively, copy the folder `skills/wp-plugin-base` of that release into
+`<tag>` is the newest [release](https://github.com/quasipapa/wp-plugin-base/releases);
+the skill is part of releases from v0.3.0 on. Alternatively, copy the folder `skills/wp-plugin-base` of that release into
 your agent's skill directory, for example `.agents/skills/`.
 
 ## Commands

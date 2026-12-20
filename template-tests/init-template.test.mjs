@@ -1,0 +1,421 @@
+/**
+ * Tests of the raw template: file ownership and scripts/init-template.mjs.
+ *
+ * They need the uninitialized tree, so they live outside scripts/ and are
+ * removed from derived plugins. Every test works on its own copy.
+ *
+ * Usage: node --test template-tests/*.test.mjs
+ */
+import assert from 'node:assert/strict';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+	cpSync,
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import Ajv from 'ajv/dist/2020.js';
+import { classesOf, readFileClasses } from '../scripts/lib/file-classes.mjs';
+
+const template = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
+const LONG_SLUG = 'a-remarkably-long-plugin-slug-for-the-test-suite';
+
+const trackedFiles = execFileSync(
+	'git',
+	[ 'ls-files', '-z', '--cached', '--others', '--exclude-standard' ],
+	{ cwd: template, encoding: 'utf8' }
+)
+	.split( '\0' )
+	.filter( ( path ) => path && existsSync( join( template, path ) ) );
+
+function copyTemplate( t ) {
+	const root = mkdtempSync( join( tmpdir(), 'wppb-init-' ) );
+	t.after( () => rmSync( root, { recursive: true, force: true } ) );
+	for ( const path of trackedFiles )
+		cpSync( join( template, path ), join( root, path ) );
+	return root;
+}
+
+function init( root, options = {} ) {
+	const args = {
+		name: 'My Plugin',
+		slug: 'my-plugin',
+		author: 'octocat',
+		repo: 'octocat/my-plugin',
+		...options,
+	};
+	return spawnSync(
+		process.execPath,
+		[
+			'scripts/init-template.mjs',
+			...Object.entries( args ).flatMap( ( [ key, value ] ) => [
+				`--${ key }`,
+				value,
+			] ),
+		],
+		{ cwd: root, encoding: 'utf8' }
+	);
+}
+
+function initialized( t, options ) {
+	const root = copyTemplate( t );
+	const result = init( root, options );
+	assert.equal( result.status, 0, result.stderr );
+	return root;
+}
+
+const listFiles = ( root ) =>
+	readdirSync( root, { recursive: true, withFileTypes: true } )
+		.filter( ( entry ) => entry.isFile() )
+		.map( ( entry ) =>
+			join( entry.parentPath, entry.name ).slice( root.length + 1 )
+		)
+		.sort();
+
+const snapshot = ( root ) =>
+	Object.fromEntries(
+		listFiles( root ).map( ( path ) => [
+			path,
+			createHash( 'sha256' )
+				.update( readFileSync( join( root, path ) ) )
+				.digest( 'hex' ),
+		] )
+	);
+
+const read = ( root, path ) => readFileSync( join( root, path ), 'utf8' );
+const readJson = ( root, path ) => JSON.parse( read( root, path ) );
+
+describe( 'file classes', () => {
+	const classes = readFileClasses( template );
+
+	test( 'every tracked file belongs to exactly one class', () => {
+		const wrong = trackedFiles
+			.map( ( path ) => [ path, classesOf( classes, path ) ] )
+			.filter( ( [ , found ] ) => found.length !== 1 );
+		assert.deepEqual( wrong, [] );
+	} );
+
+	test( 'every entry matches a tracked file', () => {
+		const stale = Object.values( classes )
+			.flat()
+			.filter(
+				( entry ) =>
+					! trackedFiles.some( ( path ) =>
+						entry.endsWith( '/' )
+							? path.startsWith( entry )
+							: path === entry
+					)
+			);
+		assert.deepEqual( stale, [] );
+	} );
+
+	test( 'files that every plugin edits are seeded', () => {
+		for ( const path of [
+			'plugin.config.json',
+			'package.json',
+			'package-lock.json',
+			'composer.json',
+			'template-meta/project/README.md',
+			'template-meta/project/AGENTS.md',
+			'template-meta/project/CHANGELOG.md',
+			'docs/requirements/product.md',
+			'docs/requirements/quality.md',
+			'docs/architecture/overview.md',
+		] )
+			assert.deepEqual( classesOf( classes, path ), [ 'seeded' ], path );
+	} );
+} );
+
+describe( 'base lock', () => {
+	test( 'records the base version without an option', ( t ) => {
+		const lock = readJson(
+			initialized( t ),
+			'template-meta/base-lock.json'
+		);
+		const base = readJson( template, 'template-meta/base.json' );
+		assert.equal( lock.baseRepo, base.repo );
+		assert.equal( lock.baseVersion, base.version );
+	} );
+
+	test( 'records exactly the managed files with their hashes', ( t ) => {
+		const root = initialized( t );
+		const { managedFiles } = readJson(
+			root,
+			'template-meta/base-lock.json'
+		);
+		const hashes = snapshot( root );
+		assert.deepEqual(
+			Object.keys( managedFiles ).sort(),
+			[ ...readFileClasses( template ).managed ].sort()
+		);
+		for ( const [ path, hash ] of Object.entries( managedFiles ) )
+			assert.equal( hash, hashes[ path ], path );
+	} );
+
+	test( 'records the base values of the managed package.json keys', ( t ) => {
+		const root = initialized( t );
+		const { packageJson } = readJson(
+			root,
+			'template-meta/base-lock.json'
+		);
+		const { scripts, devDependencies, overrides, engines } = readJson(
+			root,
+			'package.json'
+		);
+		assert.deepEqual( packageJson, {
+			scripts,
+			devDependencies,
+			overrides,
+			engines,
+		} );
+	} );
+
+	test( 'matches its schema', ( t ) => {
+		const root = initialized( t );
+		const validate = new Ajv().compile(
+			readJson( root, 'template-meta/base-lock.schema.json' )
+		);
+		const lock = readJson( root, 'template-meta/base-lock.json' );
+		assert.ok( validate( lock ), JSON.stringify( validate.errors ) );
+		delete lock.packageJson;
+		assert.equal( validate( lock ), false );
+	} );
+} );
+
+describe( 'initialized project', () => {
+	test( 'contains no base-only file', ( t ) => {
+		const files = listFiles( initialized( t ) );
+		for ( const path of [
+			'template-docs/README.md',
+			'template-meta/base.json',
+			'template-meta/project/README.md',
+			'template-tests/init-template.test.mjs',
+		] )
+			assert.ok( ! files.includes( path ), path );
+	} );
+
+	test( 'starts with its own README, AGENTS.md and changelog', ( t ) => {
+		const root = initialized( t );
+		for ( const path of [ 'README.md', 'AGENTS.md', 'CHANGELOG.md' ] ) {
+			assert.match( read( root, path ), /^---\nscope: project\n---\n/ );
+			assert.match( read( root, path ), /My Plugin/ );
+		}
+	} );
+
+	test( 'names the plugin in all manifests', ( t ) => {
+		const root = initialized( t, {
+			repo: 'OctoCat/Some-Repo',
+			license: 'GPL-3.0-or-later',
+		} );
+		for ( const [ path, name ] of [
+			[ 'package.json', 'my-plugin' ],
+			[ 'composer.json', 'octocat/my-plugin' ],
+		] ) {
+			const manifest = readJson( root, path );
+			assert.equal( manifest.name, name );
+			assert.equal(
+				manifest.description,
+				'My Plugin — built on wp-plugin-base.'
+			);
+			assert.equal( manifest.license, 'GPL-3.0-or-later' );
+		}
+		const lockfile = readJson( root, 'package-lock.json' );
+		assert.equal( lockfile.name, 'my-plugin' );
+		assert.equal( lockfile.packages[ '' ].name, 'my-plugin' );
+		assert.equal( lockfile.packages[ '' ].license, 'GPL-3.0-or-later' );
+	} );
+
+	test( 'names the catalogs after the text domain and repository', ( t ) => {
+		const root = initialized( t, {
+			'text-domain': 'other-domain',
+			repo: 'octocat/some-repo',
+		} );
+		const names = readdirSync( join( root, 'languages' ) );
+		assert.equal( names.length, 4 );
+		for ( const name of names ) assert.match( name, /^other-domain[-.]/ );
+		assert.match(
+			read( root, 'languages/other-domain.pot' ),
+			/Report-Msgid-Bugs-To: https:\/\/github\.com\/octocat\/some-repo\/issues/
+		);
+	} );
+
+	test( 'names the plugin in the catalog header', ( t ) => {
+		// i18n:generate keeps this header of an existing PO file.
+		const root = initialized( t, { name: 'My "Best" Plugin' } );
+		assert.match(
+			read( root, 'languages/my-plugin-de_DE.po' ),
+			/^"Project-Id-Version: My \\"Best\\" Plugin\\n"$/m
+		);
+	} );
+
+	test( 'contains placeholders only where they are documented', ( t ) => {
+		const root = initialized( t );
+		const found = listFiles( root ).filter( ( path ) =>
+			/(?<!\$)\{\{[A-Z_]+\}\}/.test( read( root, path ) )
+		);
+		assert.deepEqual( found, [
+			'docs/using-the-base/build.md',
+			'scripts/init-template.mjs',
+		] );
+	} );
+
+	test( 'is not changed by a second run', ( t ) => {
+		const root = initialized( t );
+		const before = snapshot( root );
+		const result = init( root, { name: 'Other', slug: 'other' } );
+		assert.equal( result.status, 0, result.stderr );
+		assert.deepEqual( snapshot( root ), before );
+	} );
+} );
+
+describe( 'input', () => {
+	test( 'accepts a long slug', ( t ) => {
+		const root = initialized( t, { slug: LONG_SLUG } );
+		assert.match(
+			read( root, `${ LONG_SLUG }.php` ),
+			/function a_remarkably_long_plugin_slug_for_the_test_suite_register_block\(\)/
+		);
+	} );
+
+	for ( const [ reason, options, message ] of [
+		[ 'a slug with a leading digit', { slug: '3d-viewer' }, /--slug/ ],
+		[ 'a slug with a trailing dash', { slug: 'viewer-' }, /--slug/ ],
+		[ 'a slug with uppercase letters', { slug: 'Viewer' }, /--slug/ ],
+		[ 'a prefix that is no identifier', { prefix: '3d' }, /--prefix/ ],
+		[ 'a prefix WPCS rejects as too short', { slug: 'ab' }, /--prefix/ ],
+		[ 'a namespace with a dash', { namespace: 'MY-NS' }, /--namespace/ ],
+		[
+			'a text domain with a space',
+			{ 'text-domain': 'a b' },
+			/--text-domain/,
+		],
+		[ 'a name that ends a PHP comment', { name: 'A */ B' }, /--name/ ],
+		[ 'a name with a line break', { name: 'A\nB' }, /--name/ ],
+		[ 'a name with a tag', { name: 'A <b>B</b>' }, /--name/ ],
+		[ 'a name with a placeholder', { name: '{{SLUG}}' }, /--name/ ],
+		[ 'an empty author', { author: '' }, /--author/ ],
+		[ 'a repository without owner', { repo: 'my-plugin' }, /--repo/ ],
+		[ 'an unknown option', { 'base-version': 'v9.9.9' }, /base-version/ ],
+	] ) {
+		test( `rejects ${ reason } before any change`, ( t ) => {
+			const root = copyTemplate( t );
+			const before = snapshot( root );
+			const result = init( root, options );
+			assert.equal( result.status, 1 );
+			assert.match( result.stderr, message );
+			assert.deepEqual( snapshot( root ), before );
+		} );
+	}
+
+	test( 'escapes special characters in the name', ( t ) => {
+		const name = `My "Best" & O'Neil $& Plugin`;
+		const root = initialized( t, { name } );
+		const block = readJson( root, 'src/block.json' );
+		assert.equal( block.title, `${ name } Example` );
+		assert.equal(
+			block.attributes.message.default,
+			`Hello from ${ name }`
+		);
+		assert.equal( readJson( root, 'plugin.config.json' ).name, name );
+		assert.ok(
+			read( root, 'my-plugin.php' ).includes(
+				`Plugin Name:       ${ name }\n`
+			)
+		);
+		const xmlName = ( path, tag ) =>
+			execFileSync(
+				'python3',
+				[
+					'-c',
+					'import sys\nfrom xml.dom import minidom\nprint(minidom.parse(sys.argv[1]).getElementsByTagName(sys.argv[2])[0].getAttribute("name"))',
+					join( root, path ),
+					tag,
+				],
+				{ encoding: 'utf8' }
+			).trim();
+		assert.equal( xmlName( 'phpcs.xml.dist', 'ruleset' ), name );
+		assert.equal(
+			xmlName( 'phpunit.xml.dist', 'testsuite' ),
+			`${ name } unit tests`
+		);
+	} );
+} );
+
+describe( 'documented steps', { concurrency: true }, () => {
+	const steps = ( path, heading ) =>
+		read( template, path )
+			.split( `\n## ${ heading }\n` )[ 1 ]
+			?.match( /```bash\n([\s\S]*?)```/ )?.[ 1 ];
+	const readme = steps( 'README.md', 'Use this template' );
+
+	test( 'are identical in the README and the build guide', () => {
+		assert.ok( readme );
+		assert.equal(
+			steps(
+				'docs/using-the-base/build.md',
+				'1. Generate and initialize'
+			),
+			readme
+		);
+	} );
+
+	for ( const slug of [ 'my-plugin', LONG_SLUG ] ) {
+		test( `lead to a formatted project without drift: ${ slug }`, async ( t ) => {
+			const root = copyTemplate( t );
+			// Rejects with the command, its output and its exit code.
+			const run = ( command ) =>
+				promisify( execFile )( 'sh', [ '-c', `${ command } 2>&1` ], {
+					cwd: root,
+				} ).then( ( { stdout } ) => stdout );
+			const commands = readme
+				.replaceAll( '\\\n', ' ' )
+				.replaceAll( '<you>', 'octocat' )
+				.replaceAll( 'my-plugin', slug )
+				.split( '\n' )
+				.map( ( line ) => line.replace( /\s+#.*/, '' ).trim() )
+				.filter( Boolean );
+			const executed = [];
+			for ( const command of commands ) {
+				if ( command === 'npm ci' ) {
+					symlinkSync(
+						join( template, 'node_modules' ),
+						join( root, 'node_modules' )
+					);
+					continue;
+				}
+				// Needs GitHub or Docker.
+				if ( /^(?:gh|cd) |:generate$/.test( command ) ) continue;
+				await run( command );
+				executed.push( command.split( ' ' ).slice( 0, 3 ).join( ' ' ) );
+			}
+			assert.deepEqual( executed, [
+				'node scripts/init-template.mjs --name',
+				'npm run format',
+			] );
+			const [ audit ] = await Promise.all(
+				[
+					'node scripts/base-audit.mjs --json',
+					'npm run format:check',
+					'npm run lint:js',
+					'npm run check:docs',
+				].map( run )
+			);
+			const { files } = JSON.parse( audit );
+			assert.deepEqual(
+				Object.entries( files ).filter(
+					( [ , { status } ] ) => status !== 'unchanged'
+				),
+				[]
+			);
+		} );
+	}
+} );

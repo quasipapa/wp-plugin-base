@@ -58,6 +58,10 @@ jobs:
                   cache: npm
             - name: Install locked JavaScript dependencies
               run: npm ci
+            # Only wp-plugin-base itself has these directories; init removes them.
+            - name: Verify the raw template and its initialization
+              if: hashFiles('template-tests/**') != ''
+              run: npm run check:docs && npm run format:check && node --test template-tests/*.test.mjs
             - name: Initialize the template with the example values
               run: npm run init:example
             - name: Validate Markdown, links, anchors and traceability

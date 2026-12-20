@@ -38,6 +38,7 @@ To update by hand:
 Update the [version matrix](../development/versions.md) when a listed version
 changes, then run `npm run test:local`.
 
-The toolchain files are managed by wp-plugin-base. Their versions also change
-with a base upgrade, so a dependency that you update yourself can show up as a
-conflict there.
+wp-plugin-base maintains the toolchain versions, including its own entries in
+`package.json` (see [upgrade](../using-the-base/upgrade.md)). A dependency that
+you update yourself can therefore show up as a conflict in a base upgrade.
+`composer.json` belongs to the plugin; the base does not update it.

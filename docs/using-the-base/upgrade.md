@@ -6,8 +6,15 @@ scope: project
 
 <a id="upgrade-001"></a>
 
-Base-owned files (see `template-meta/managed-files.txt`) are upgraded in a
-controlled way; your plugin-specific files are never touched.
+Base-owned files are upgraded in a controlled way; your plugin-specific files are
+never touched. `template-meta/file-classes.json` names the owner of each file:
+
+- `managed` — owned by the base.
+- `seeded` — copied once when the project was created, yours since then.
+- `baseOnly` — exists only in the base repository.
+
+The paths are those of the base repository: `plugin-main.php` is your
+`{{SLUG}}.php`, and `template-meta/project/` is your project root.
 
 ## How the bookkeeping works
 
@@ -15,7 +22,10 @@ controlled way; your plugin-specific files are never touched.
 
 - `baseRepo` / `baseVersion` — which template release the project was
   generated from or last upgraded to.
-- `managedFiles` — SHA-256 of every base-managed file at that base version.
+- `managedFiles` — SHA-256 of every base-managed file as the base delivers it at
+  that version.
+- `packageJson` — the base's `scripts`, `devDependencies`, `overrides` and
+  `engines` entries in `package.json`. The rest of that file is yours.
 
 ## Audit (read-only)
 

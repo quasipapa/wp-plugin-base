@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
+import Ajv from 'ajv/dist/2020.js';
 import { classifyChanges, classifyEvent } from './classify-changes.mjs';
 import { gateErrors } from './ci-gate.mjs';
 import { checkVersions, checkPackage } from './check-delivery.mjs';
@@ -311,6 +312,21 @@ test( 'The unit-test toolchain is declared, exactly pinned and installable', () 
 	assert.equal( jsdom?.version, devDependencies.jsdom );
 	assert.ok( ! jsdom.optional && ! jsdom.peer );
 } );
+
+for ( const [ path, schema ] of [
+	[ 'plugin.config.json', 'plugin.config.schema.json' ],
+	[ 'template-meta/base-lock.json', 'base-lock.schema.json' ],
+] )
+	test( `${ path } matches its schema`, () => {
+		const readJson = ( file ) => JSON.parse( readFileSync( file, 'utf8' ) );
+		const validate = new Ajv().compile(
+			readJson( `template-meta/${ schema }` )
+		);
+		assert.ok(
+			validate( readJson( path ) ),
+			JSON.stringify( validate.errors )
+		);
+	} );
 
 test( 'The translation template reports bugs to the configured repository', () => {
 	const pot = readFileSync( `languages/${ cfg.textDomain }.pot`, 'utf8' );

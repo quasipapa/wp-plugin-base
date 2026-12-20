@@ -19,6 +19,7 @@ if ( existsSync( join( root, 'template-meta/project' ) ) )
 const files = (
 	config.docsRootFiles ?? [
 		'AGENTS.md',
+		'CHANGELOG.md',
 		'README.md',
 		'SECURITY.md',
 		'THIRD_PARTY_NOTICES.md',
@@ -45,7 +46,7 @@ for ( const path of roots ) {
 }
 
 // Documentation scope markers: base-scope files describe wp-plugin-base itself
-// (template-docs/, root README/AGENTS in the base repo), project-scope files
+// (template-docs/, root README/AGENTS/CHANGELOG in the base repo), project-scope files
 // are the skeleton derived plugins inherit.
 const isBaseRepo = existsSync( join( root, 'template-docs' ) );
 const expectedScope = ( file ) => {
@@ -56,7 +57,7 @@ const expectedScope = ( file ) => {
 		rel.startsWith( `template-meta${ sep }project${ sep }` )
 	)
 		return 'project';
-	if ( rel === 'README.md' || rel === 'AGENTS.md' )
+	if ( [ 'AGENTS.md', 'CHANGELOG.md', 'README.md' ].includes( rel ) )
 		return isBaseRepo ? 'base' : 'project';
 	return null;
 };

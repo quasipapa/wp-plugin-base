@@ -22,11 +22,7 @@
 		"LICENSE",
 		"THIRD_PARTY_NOTICES.md"
 	],
-	"packageDirs": [
-		"build",
-		"includes",
-		"languages"
-	],
+	"packageDirs": [ "build", "includes", "languages" ],
 	"requiredPackageEntries": [
 		"build/block.json",
 		"build/render.php",
@@ -39,6 +35,7 @@
 	],
 	"docsRootFiles": [
 		"AGENTS.md",
+		"CHANGELOG.md",
 		"README.md",
 		"SECURITY.md",
 		"THIRD_PARTY_NOTICES.md"

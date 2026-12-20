@@ -348,7 +348,12 @@ describe( 'documented steps', { concurrency: true }, () => {
 					continue;
 				}
 				// Needs GitHub, Docker or the clone.
-				if ( /^(?:gh|cd|git) |:generate$/.test( command ) ) continue;
+				if (
+					/^(?:gh|cd|git) |:generate$|composer:install$/.test(
+						command
+					)
+				)
+					continue;
 				await run( command );
 				executed.push( command.split( ' ' ).slice( 0, 3 ).join( ' ' ) );
 			}

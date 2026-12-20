@@ -306,7 +306,7 @@ describe( 'create builds the plugin', { concurrency: true }, () => {
 			);
 		assert.deepEqual(
 			npm.map( ( { args } ) => args.join( ' ' ) ),
-			[ 'ci', 'run format', 'run i18n:generate' ]
+			[ 'ci', 'run composer:install', 'run format', 'run i18n:generate' ]
 		);
 		for ( const { cwd } of npm ) assert.equal( cwd, target );
 	} );

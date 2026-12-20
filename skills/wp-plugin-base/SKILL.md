@@ -35,8 +35,8 @@ node <this skill's directory>/scripts/create.mjs --name "My Plugin" --slug my-pl
 The command checks everything first: the tools, Docker, the git identity, the
 `gh` login, the tag, that the repository and the directory do not exist yet,
 and that the release's `init-template.mjs` accepts the values. Then it fetches
-the release, initializes it, runs `npm ci`, `npm run format` and
-`npm run i18n:generate`, and commits everything on `main`. Without `--dry-run`
+the release, initializes it, runs `npm ci`, `npm run composer:install`,
+`npm run format` and `npm run i18n:generate`, and commits everything on `main`. Without `--dry-run`
 it finally creates the repository and pushes. If a step fails, the directory
 stays and the message lists the remaining steps; nothing exists on GitHub yet.
 

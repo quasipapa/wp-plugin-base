@@ -36,6 +36,7 @@ rm -rf .git
 node scripts/init-template.mjs --name "My Plugin" --slug my-plugin \
   --author <you> --repo <you>/my-plugin
 npm ci
+npm run composer:install  # needs Docker; PHP tools for npm run check
 npm run format         # wraps lines that long names make too long
 npm run i18n:generate  # needs Docker; writes the catalogs for your plugin
 git init --quiet -b main && git add -A

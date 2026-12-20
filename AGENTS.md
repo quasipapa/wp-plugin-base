@@ -48,7 +48,8 @@ must keep working with every release from v0.2.0 on.
 - The template must stay a working example plugin: `npm run check` and
   `npm run test:local` green on `main`.
 - `npm run check` needs an initialized tree, and `init` rewrites the checkout.
-  Run it in a throwaway clone: `npm ci && npm run init:example && npm run check`.
+  Run it in a throwaway clone:
+  `npm ci && npm run init:example && npm run composer:install && npm run check`.
 - Changes to managed files reach plugins with a base release: a `v*` tag runs
   `base-release.yml`. See [releases](template-docs/releases.md).
   `release.yml` is the plugins' workflow; here it only runs dry runs.

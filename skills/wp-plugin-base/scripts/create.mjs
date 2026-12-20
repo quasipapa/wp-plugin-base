@@ -353,6 +353,7 @@ const publishCommand = ( plan ) =>
 function build( plan ) {
 	const steps = [
 		[ 'npm', 'ci' ],
+		[ 'npm', 'run', 'composer:install' ],
 		[ 'npm', 'run', 'format' ],
 		[ 'npm', 'run', 'i18n:generate' ],
 		[ 'git', 'init', '--quiet', '-b', 'main' ],

@@ -44,6 +44,21 @@ describe( 'base release', () => {
 		} );
 	} );
 
+	test( 'points relative links in the notes to the tag', () => {
+		const { notes } = checkRelease( {
+			tag: 'v0.2.0',
+			base,
+			changelog: changelog.replace(
+				'- Releases.',
+				'- [Releases](template-docs/releases.md#steps), [#6](https://github.com/o/r/issues/6), [top](#top).'
+			),
+		} );
+		assert.match(
+			notes,
+			/\[Releases\]\(https:\/\/github\.com\/quasipapa\/wp-plugin-base\/blob\/v0\.2\.0\/template-docs\/releases\.md#steps\), \[#6\]\(https:\/\/github\.com\/o\/r\/issues\/6\), \[top\]\(#top\)/
+		);
+	} );
+
 	test( 'publishes 1.0.0 and later as regular releases', () => {
 		const result = checkRelease( {
 			tag: 'v1.0.0',

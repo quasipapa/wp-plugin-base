@@ -38,7 +38,9 @@ export function changelogSection( changelog, heading ) {
  * @param {string} release.tag       Tag to publish, `vMAJOR.MINOR.PATCH`.
  * @param {Object} release.base      Content of template-meta/base.json.
  * @param {string} release.changelog Content of CHANGELOG.md.
- * @return {{prerelease: boolean, title: string, notes: string}} The release.
+ * @return {{prerelease: boolean, title: string, notes: string}} The release;
+ *                                                            links in the notes
+ *                                                            point to the tag.
  * @throws {Error} If the tag does not match the base version or the changelog.
  */
 export function checkRelease( { tag, base, changelog } ) {
@@ -63,7 +65,12 @@ export function checkRelease( { tag, base, changelog } ) {
 	return {
 		prerelease,
 		title: prerelease ? `${ tag } Alpha` : tag,
-		notes,
+		// Links relative to the repository root would break on the release page.
+		notes: notes.replace(
+			/\]\((?![a-z][a-z0-9+.-]*:|#|\/)([^)\s]+)\)/gi,
+			( _, path ) =>
+				`](https://github.com/${ base.repo }/blob/${ tag }/${ path })`
+		),
 	};
 }
 

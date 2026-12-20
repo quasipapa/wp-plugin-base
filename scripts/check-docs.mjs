@@ -266,10 +266,7 @@ const composerScript = readFileSync(
 	join( root, 'scripts/composer.sh' ),
 	'utf8'
 );
-const localTests = readFileSync(
-	join( root, 'scripts/local-tests.sh' ),
-	'utf8'
-);
+const i18nScript = readFileSync( join( root, 'scripts/i18n.sh' ), 'utf8' );
 const pluginHeader = readFileSync(
 	join( root, config.mainFile ?? `${ config.slug }.php` ),
 	'utf8'
@@ -384,13 +381,11 @@ checkVersion( 'Composer', composerVersion, [
 	...composerFixtureReferences,
 ] );
 
-const playwrightVersion = packageJson.devDependencies[ '@playwright/test' ];
-checkVersion( 'Playwright', playwrightVersion, [
-	[
-		'local-tests.sh Playwright version',
-		capture( localTests, /playwright_version="([^"]+)"/ ),
-	],
-] );
+checkVersion(
+	'WP-CLI for translation catalogs',
+	capture( i18nScript, /WP_CLI_IMAGE='wordpress:cli-([\d.]+)-php/ ),
+	[]
+);
 
 checkVersion( 'Daily PHP', wpEnv.phpVersion, [] );
 checkVersion(

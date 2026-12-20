@@ -5,8 +5,8 @@
 	"private": true,
 	"license": "GPL-2.0-or-later",
 	"engines": {
-		"node": ">=22.22.2",
-		"npm": ">=10.2.3"
+		"node": ">=24.22.3",
+		"npm": ">=11.16.0"
 	},
 	"scripts": {
 		"build": "wp-scripts build",
@@ -46,37 +46,35 @@
 		"test:accessibility": "npm run build && playwright test tests/accessibility"
 	},
 	"devDependencies": {
-		"@axe-core/playwright": "4.13.0",
-		"@playwright/test": "1.63.0",
+		"@axe-core/playwright": "4.14.1",
+		"@playwright/test": "1.66.0",
 		"@testing-library/react": "16.3.3",
-		"@vitest/browser-playwright": "^5.1.0",
-		"@vitest/eslint-plugin": "^1.6.28",
-		"@wordpress/block-editor": "19.0.0",
-		"@wordpress/blocks": "17.0.0",
-		"@wordpress/components": "43.0.0",
-		"@wordpress/element": "10.0.0",
-		"@wordpress/env": "12.0.0",
-		"@wordpress/eslint-plugin": "28.0.0",
-		"@wordpress/i18n": "7.0.0",
-		"@wordpress/scripts": "37.0.0",
+		"@vitest/browser-playwright": "5.1.2",
+		"@vitest/eslint-plugin": "1.6.28",
+		"@wordpress/block-editor": "20.2.0",
+		"@wordpress/blocks": "17.3.0",
+		"@wordpress/components": "45.1.0",
+		"@wordpress/element": "10.3.0",
+		"@wordpress/env": "12.3.0",
+		"@wordpress/eslint-plugin": "29.0.0",
+		"@wordpress/i18n": "7.3.0",
+		"@wordpress/scripts": "37.3.0",
 		"github-slugger": "2.0.0",
-		"markdown-it": "14.3.3",
-		"markdownlint": "0.41.1",
-		"markdownlint-cli": "0.49.1",
-		"vite": "^8.3.5",
-		"vitest": "^5.1.0"
+		"jsdom": "31.3.0",
+		"markdown-it": "15.1.0",
+		"markdownlint": "0.42.2",
+		"markdownlint-cli": "0.50.1",
+		"vite": "8.4.4",
+		"vitest": "5.1.2"
 	},
 	"overrides": {
-		"adm-zip": "0.6.1",
-		"linkify-it": "5.0.2",
-		"markdown-it": "14.3.3",
-		"markdownlint-cli": {
-			"minimatch": "3.1.5"
+		"@wordpress/scripts": {
+			"markdownlint-cli": "$markdownlint-cli"
 		},
-		"qs": "6.16.0",
-		"serialize-javascript": "7.0.5",
-		"sockjs": {
-			"uuid": "11.1.1"
-		}
+		"micromark-extension-math": {
+			"katex": "0.19.0"
+		},
+		"qs": "6.16.2",
+		"serialize-javascript": "7.1.4"
 	}
 }

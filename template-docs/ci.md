@@ -21,6 +21,20 @@ workflow file is safe for derived projects: their `template-docs/` directory
 no longer exists, so the guard skips initialization and the checks run
 directly on their tree.
 
+## Toolchain in CI
+
+- Node.js comes from `NODE_VERSION` in both workflows, npm from that Node.js
+  release. `npm run check:docs` keeps `NODE_VERSION`, `engines` and the version
+  matrix equal.
+- `jsdom` is a direct dev dependency although only Vitest uses it. Vitest
+  declares it as an optional peer, which npm 11 does not install and Dependabot
+  drops from the lockfile. `scripts/ci.test.mjs` guards this.
+- `npm run check` needs Docker for the Composer and WP-CLI containers, but no
+  running WordPress site. Only the `wordpress` job starts one.
+- The Playwright server in `scripts/local-tests.sh` takes its version from
+  `@playwright/test` in `package.json`, so a Dependabot update of that package
+  needs no second change.
+
 ## Gotchas when changing the template
 
 - Do not add lines above `__( ... )` calls in `src/edit.jsx` (or any file

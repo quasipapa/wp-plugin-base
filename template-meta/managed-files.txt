@@ -1,6 +1,7 @@
 # Files owned by wp-plugin-base. Changes flow from the base into derived
 # projects via the upgrade workflow (see docs/using-the-base/upgrade.md).
 # The audit command compares local hashes against template-meta/base-lock.json.
+.github/dependabot.yml
 .github/pull_request_template.md
 .github/workflows/ci.yml
 .github/workflows/release.yml

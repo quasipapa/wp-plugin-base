@@ -291,6 +291,35 @@ test( 'Versions reject invalid tags and inconsistent project metadata', ( t ) =>
 	assert.throws( () => checkVersions( root ), /Version mismatch/ );
 } );
 
+test( 'The unit-test toolchain is declared, exactly pinned and installable', () => {
+	const { devDependencies } = JSON.parse(
+		readFileSync( 'package.json', 'utf8' )
+	);
+	for ( const name of [
+		'@vitest/browser-playwright',
+		'@vitest/eslint-plugin',
+		'jsdom',
+		'vite',
+		'vitest',
+	] )
+		assert.match( devDependencies[ name ] ?? '', /^\d+\.\d+\.\d+$/, name );
+	// Vitest lists jsdom only as an optional peer, which npm 11 does not install.
+	const { packages } = JSON.parse(
+		readFileSync( 'package-lock.json', 'utf8' )
+	);
+	const jsdom = packages[ 'node_modules/jsdom' ];
+	assert.equal( jsdom?.version, devDependencies.jsdom );
+	assert.ok( ! jsdom.optional && ! jsdom.peer );
+} );
+
+test( 'The translation template reports bugs to the configured repository', () => {
+	const pot = readFileSync( `languages/${ cfg.textDomain }.pot`, 'utf8' );
+	assert.equal(
+		pot.match( /^"Report-Msgid-Bugs-To: (.*)\\n"$/m )?.[ 1 ],
+		`https://github.com/${ cfg.repo }/issues`
+	);
+} );
+
 test( 'Raw HTML destinations are checked while HTML comments are ignored', () => {
 	const doc = inspectMarkdown(
 		'<a href="missing.md#anchor">Broken</a>\n\n<img src=missing.png alt="Image">\n\n<!-- <a href="example.md"> -->'

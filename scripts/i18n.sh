@@ -5,16 +5,20 @@ set -eu
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_root"
 eval "$(node scripts/lib/print-config.mjs)"
-plugin_container_path="wp-content/plugins/$SLUG"
+# Catalogs must be byte-for-byte reproducible, and the generated files depend on
+# the WP-CLI release. Pin it instead of using the floating wp-env CLI image.
+WP_CLI_IMAGE='wordpress:cli-2.12.0-php8.3'
+plugin_container_path='/app'
 catalog_name=$TEXT_DOMAIN
 locale='de_DE'
 
 run_wp_cli() {
-	if [ -n "${WPPB_WP_ENV_CONFIG:-}" ]; then
-		"$project_root/node_modules/.bin/wp-env" run --config="$WPPB_WP_ENV_CONFIG" cli -- "$@"
-	else
-		"$project_root/node_modules/.bin/wp-env" run cli -- "$@"
-	fi
+	docker run --rm \
+		--user "$(id -u):$(id -g)" \
+		--env HOME=/tmp \
+		--volume "$project_root:$plugin_container_path" \
+		--workdir "$plugin_container_path" \
+		"$WP_CLI_IMAGE" "$@"
 }
 
 generate_catalogs() {
@@ -30,7 +34,7 @@ generate_catalogs() {
 		"$output_container_path/$catalog_name.pot" \
 		--domain="$catalog_name" \
 		--exclude=build,tests,node_modules,vendor,languages,playwright-report,test-results,.i18n-check \
-		--headers='{"Report-Msgid-Bugs-To":"https://github.com/$REPO/issues","POT-Creation-Date":""}' \
+		--headers="{\"Report-Msgid-Bugs-To\":\"https://github.com/$REPO/issues\",\"POT-Creation-Date\":\"\"}" \
 		--package-name="$NAME"
 
 	run_wp_cli wp i18n update-po \

@@ -4,7 +4,9 @@ set -eu
 
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 container_name="wppb-playwright-local-$$"
-playwright_version="1.63.0"
+# The browser server must run the version of the test package; Playwright refuses
+# to connect across minor versions.
+playwright_version=$(node -p "require('$project_root/package.json').devDependencies['@playwright/test']")
 
 # Keep wp-env's generated Docker configuration inside the project when the
 # quality gate runs in a restricted or disposable WSL environment.
@@ -14,7 +16,7 @@ cd "$project_root"
 
 npm run composer:install
 npm run env:test:start
-WPPB_WP_ENV_CONFIG=.wp-env.test.json npm run check
+npm run check
 npm run test:plugin-check
 
 if [ -n "${PW_TEST_CONNECT_WS_ENDPOINT:-}" ]; then

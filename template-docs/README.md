@@ -11,6 +11,9 @@ always-current copy lives in this repository.
 
 - [Decisions](decisions/) — ADRs about the base itself (architecture, release
   process, tooling choices).
+- [CI of the template](ci.md) — how this repository verifies the template.
+- [Maintenance](maintenance.md) — dependency updates and security alerts of the
+  base.
 - The using-the-base guides (`build`, `upgrade`, `skills`) are the exception:
   their authoritative copies live in [`docs/using-the-base/`](../docs/using-the-base)
   because derived projects inherit them as _managed_ files — they are part of

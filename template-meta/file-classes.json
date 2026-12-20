@@ -82,6 +82,7 @@
 		"AGENTS.md",
 		"CHANGELOG.md",
 		"README.md",
+		"skills/",
 		"template-docs/",
 		"template-meta/base.json",
 		"template-meta/release.mjs",

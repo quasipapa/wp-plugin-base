@@ -25,8 +25,8 @@ npx skills add quasipapa/wp-plugin-base-skill
 | Command | What it does |
 | --- | --- |
 | `create` | Generates a new plugin repo from the template and runs `init-template.mjs` with your answers. |
-| `audit` | Runs the base audit (see [upgrade guide](upgrade.md)): drift, local modifications, available base releases. |
-| `upgrade` | Applies a base release to the managed files on a branch and opens a PR. |
+| `audit` | Runs the base audit (see [upgrade guide](upgrade.md)): your changes, the newest base release and what it would change. |
+| `upgrade` | Applies a base release on a branch, keeps the files you changed and opens a PR. |
 
 ## Relationship to WordPress/agent-skills
 

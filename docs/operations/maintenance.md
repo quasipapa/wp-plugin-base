@@ -5,8 +5,18 @@ scope: project
 # Maintenance and support
 
 Security reports follow [../../SECURITY.md](../../SECURITY.md) — never public
-issues. Base maintenance (upgrades, drift) follows
-[../using-the-base/upgrade.md](../using-the-base/upgrade.md).
+issues.
+
+## Base updates
+
+```bash
+node scripts/base-audit.mjs
+```
+
+The audit shows whether wp-plugin-base has a newer release and which managed
+files differ from it. "Could not check" does not mean "up to date".
+[Absorb wp-plugin-base updates](../using-the-base/upgrade.md) explains the report,
+the upgrade pull request and how to resolve conflicts.
 
 ## Dependency updates
 
@@ -39,6 +49,7 @@ Update the [version matrix](../development/versions.md) when a listed version
 changes, then run `npm run test:local`.
 
 wp-plugin-base maintains the toolchain versions, including its own entries in
-`package.json` (see [upgrade](../using-the-base/upgrade.md)). A dependency that
-you update yourself can therefore show up as a conflict in a base upgrade.
+`package.json`. If you update one of these yourself, for example by merging a
+Dependabot pull request, your version stays. The next base upgrade that changes
+the same entry reports a conflict, unless both versions are equal.
 `composer.json` belongs to the plugin; the base does not update it.

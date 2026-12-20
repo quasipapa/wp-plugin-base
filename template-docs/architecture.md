@@ -76,6 +76,54 @@ The result is formatted, except for lines that a long text domain makes too long
 for Prettier. The documented steps therefore include `npm run format`. It
 changes seeded files only, so the audit stays without drift.
 
+## Audit and upgrade
+
+`scripts/base-audit.mjs` and `scripts/base-upgrade.mjs` run in the plugin, in the
+version the plugin has. Both use the same steps:
+
+1. Clone the target tag of `baseRepo` into a temporary directory.
+2. Run **the `init-template.mjs` of that tag** there, with the values from the
+   plugin's `plugin.config.json`. The result contains what a new plugin would
+   get, and its lock describes the target.
+3. Compare three states of each entry: the plugin's lock, the plugin and the
+   target. `planUpgrade()` in `scripts/lib/upgrade-plan.mjs` does this for the
+   hashes of managed files and for the base's keys in `package.json`.
+
+| Plugin compared with its lock | Target compared with the lock | Status |
+| --- | --- | --- |
+| any, but equal to the target | any | `unchanged` |
+| unchanged | changed | `update` |
+| changed | unchanged | `locally-modified` |
+| changed | changed | `conflict` |
+| absent, not in the lock | new | `add` |
+| present, not in the lock | new | `conflict` |
+| deleted | changed or unchanged | `missing` |
+| unchanged | removed | `remove` |
+| changed | removed | `removed-upstream` |
+| present | in the tree, but no longer managed | `handed-over` |
+
+Only `update`, `add` and `remove` change the plugin. The last row matters when a
+file moves from `managed` to `seeded`: without it, the upgrade would delete a file
+that plugins still need.
+
+The audit uses the newest published release as target. Without a newer one, the
+target is the plugin's own lock, which leaves only the local changes.
+
+The upgrade writes into a temporary Git worktree on a new branch and refreshes
+`package-lock.json` there. If a step fails before the commit, it removes the
+worktree and the branch, so the plugin's checkout never changes. The new lock is
+the lock of the target, so the hashes are always those of the base
+([ADR 0003](decisions/0003-upgrade-conflicts.md)).
+
+**What older plugins rely on.** The upgrade script of an old plugin meets the
+files of a new release. Keep these stable, or provide a migration note:
+
+- the options of `init-template.mjs`; a new one needs a default value,
+- `init` without installed dependencies,
+- the keys of `base-lock.json`,
+- one `## vX.Y.Z` heading per version in `CHANGELOG.md`; the upgrade copies these
+  sections into the pull request.
+
 ## Accepted values
 
 | Value | Rule | Reason |

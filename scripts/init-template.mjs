@@ -28,6 +28,7 @@ import {
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { initOptions } from './lib/config.mjs';
 import { readFileClasses } from './lib/file-classes.mjs';
 
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
@@ -49,24 +50,12 @@ function fail( messages ) {
 	process.exit( 1 );
 }
 
-/** Options by key of plugin.config.json. */
-const optionNames = {
-	name: 'name',
-	slug: 'slug',
-	textDomain: 'text-domain',
-	namespace: 'namespace',
-	prefix: 'prefix',
-	author: 'author',
-	repo: 'repo',
-	license: 'license',
-};
-
 function readValues() {
 	let options;
 	try {
 		options = parseArgs( {
 			options: Object.fromEntries(
-				Object.values( optionNames ).map( ( name ) => [
+				Object.values( initOptions ).map( ( name ) => [
 					name,
 					{ type: 'string' },
 				] )
@@ -97,7 +86,7 @@ function readValues() {
 		)
 		.map(
 			( [ key, value ] ) =>
-				`Missing or invalid --${ optionNames[ key ] } ${ JSON.stringify( value ) }: ${ properties[ key ].description }`
+				`Missing or invalid --${ initOptions[ key ] } ${ JSON.stringify( value ) }: ${ properties[ key ].description }`
 		);
 	if ( errors.length ) fail( errors );
 	return values;

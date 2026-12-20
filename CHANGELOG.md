@@ -25,6 +25,13 @@ scope: base
 - `init` rejects values that lead to invalid files, for example the slug
   `3d-viewer`, before it changes anything.
 - `base-lock.json` also records the base's `package.json` entries.
+- `base-upgrade.mjs` is rewritten. It compares the plugin with the initialized
+  target release, adds new files, removes dropped ones and upgrades the base's
+  entries in `package.json` one by one. Your checkout stays on its branch. The
+  option `--base` is gone.
+- `base-audit.mjs` shows per file what the newest release would change, finds
+  pre-releases, and tells "up to date" from "could not check". In `--json`,
+  `files` contains further statuses.
 
 ### Added
 
@@ -33,6 +40,8 @@ scope: base
 - [Architecture](template-docs/architecture.md) and the first
   [decisions](template-docs/decisions/README.md) of the base.
 - `npm run test:ci` validates `plugin.config.json` and `base-lock.json`.
+- `base-upgrade.mjs --dry-run` shows the report without changing anything. The
+  pull request lists conflicts and quotes the changelog of the base.
 - `Protect main` ruleset for the base repository; see
   [CI of the template](template-docs/ci.md#merging-into-main). Derived plugins
   do not inherit it.
@@ -48,6 +57,10 @@ scope: base
 - Names with quotes, apostrophes or `&` produce valid JSON and XML files.
 - `--license` reaches the package manifests, and catalogs are named after
   `--text-domain`.
+- A second upgrade no longer overwrites local changes that the first one kept, and
+  upgrades no longer bring back placeholders.
+- The upgrade stops before any change if the tree is dirty, the branch exists, the
+  tag is unknown or the target is not newer.
 - `format:check` passes after the documented setup steps, and the audit reports
   no drift.
 

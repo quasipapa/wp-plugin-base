@@ -78,11 +78,13 @@
 		"tests/unit/"
 	],
 	"baseOnly": [
+		".github/workflows/base-release.yml",
 		"AGENTS.md",
 		"CHANGELOG.md",
 		"README.md",
 		"template-docs/",
 		"template-meta/base.json",
+		"template-meta/release.mjs",
 		"template-tests/"
 	]
 }

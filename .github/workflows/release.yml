@@ -22,16 +22,32 @@ env:
     NODE_VERSION: '24.22.3'
 
 jobs:
+    # wp-plugin-base publishes itself with base-release.yml. There, this workflow
+    # only runs dry runs of the example plugin.
+    repository:
+        name: Detect repository
+        runs-on: ubuntu-24.04
+        outputs:
+            base: ${{ steps.detect.outputs.base }}
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - name: Detect wp-plugin-base
+              id: detect
+              run: |
+                  if [ -d template-docs ]; then base=true; else base=false; fi
+                  echo "base=$base" >> "$GITHUB_OUTPUT"
+
     release:
         name: Build and publish release
+        needs: repository
+        if: needs.repository.outputs.base == 'false' || github.event_name == 'workflow_dispatch'
         runs-on: ubuntu-24.04
         permissions:
             contents: write
         steps:
             - name: Check out repository
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - name: Load plugin configuration
-              run: node scripts/lib/print-github-env.mjs
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
@@ -39,6 +55,11 @@ jobs:
                   cache: npm
             - name: Install JavaScript dependencies
               run: npm ci
+            # Does nothing in a plugin; initializes the example plugin in the base.
+            - name: Initialize the template with the example values
+              run: npm run init:example
+            - name: Load plugin configuration
+              run: node scripts/lib/print-github-env.mjs
             - name: Run complete quality gate and WordPress smoke tests
               run: npm run test:local
             - name: Verify tag and project versions agree
@@ -49,14 +70,41 @@ jobs:
               run: npm run plugin:zip
             - name: Verify release package contents and checksum
               run: npm run check:package
+            # 0.x versions are alpha releases: published as pre-releases and
+            # titled "<tag> Alpha". This step also runs on workflow_dispatch so
+            # that a dry run shows the release type and title a tag would publish.
+            - name: Determine release type
+              id: release-type
+              env:
+                  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+              run: |
+                  case "$RELEASE_TAG" in
+                      v0.*)
+                          prerelease=true
+                          title="$RELEASE_TAG Alpha"
+                          ;;
+                      *)
+                          prerelease=false
+                          title="$RELEASE_TAG"
+                          ;;
+                  esac
+                  echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+                  echo "title=$title" >> "$GITHUB_OUTPUT"
+                  echo "Release $RELEASE_TAG: prerelease=$prerelease, title=\"$title\""
             - name: Publish GitHub release
-              if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+              if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.repository.outputs.base == 'false'
               env:
                   GH_TOKEN: ${{ github.token }}
+                  PRERELEASE: ${{ steps.release-type.outputs.prerelease }}
+                  RELEASE_TAG: ${{ github.ref_name }}
+                  RELEASE_TITLE: ${{ steps.release-type.outputs.title }}
+                  REPOSITORY: ${{ github.repository }}
               run: |
-                  gh release create "${{ github.ref_name }}" \
-                      dist/${{ env.PACKAGE_ZIP }} \
-                      dist/${{ env.PACKAGE_ZIP }}.sha256 \
-                      --repo "${{ github.repository }}" \
-                      --title "${{ github.ref_name }}" \
-                      --generate-notes
+                  gh release create "$RELEASE_TAG" \
+                      "$PACKAGE_ZIP" \
+                      "$PACKAGE_ZIP.sha256" \
+                      --repo "$REPOSITORY" \
+                      --title "$RELEASE_TITLE" \
+                      --generate-notes \
+                      --prerelease="$PRERELEASE" \
+                      --verify-tag

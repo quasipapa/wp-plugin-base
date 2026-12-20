@@ -36,7 +36,7 @@ and for entries without a file.
 [`template-meta/base.json`](../template-meta/base.json) names the repository and
 the last released tag of the base. It is independent of the version in
 `package.json`, which is the initial version of a new plugin. Only the release
-pull request changes it.
+pull request changes it; see [releases](releases.md#release-steps).
 
 ## Lock format
 

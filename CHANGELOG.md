@@ -45,6 +45,10 @@ scope: base
 - `Protect main` ruleset for the base repository; see
   [CI of the template](template-docs/ci.md#merging-into-main). Derived plugins
   do not inherit it.
+- `.github/workflows/base-release.yml` validates and publishes the base. It
+  checks the tag against `template-meta/base.json` and takes the release notes
+  from this changelog. `init` removes it. See [releases](template-docs/releases.md).
+- `release.yml` publishes `0.x` versions as pre-releases titled `<tag> Alpha`.
 
 ### Fixed
 
@@ -63,6 +67,13 @@ scope: base
   tag is unknown or the target is not newer.
 - `format:check` passes after the documented setup steps, and the audit reports
   no drift.
+- The release workflow found no ZIP: `PACKAGE_ZIP` already contains `dist/`. The
+  CI artifact upload had the same path, never loaded the variable, and passed
+  without files; it now fails if a file is missing.
+- `release.yml` no longer publishes in the base repository, where it failed on
+  the uninitialized template. A dry run there tests the example plugin.
+- `scripts/ci.test.mjs` reads the plugin's version instead of expecting `0.1.0`,
+  so `npm run test:ci` passes after a version change.
 
 ### Migration for derived plugins
 
@@ -74,8 +85,21 @@ scope: base
 - Replace the changelog of the base in `CHANGELOG.md` with your own, with
   `scope: project`, and add the file to `docsRootFiles` in `plugin.config.json`.
 - Correct the name and description in `composer.json`.
+- If you changed the ZIP path in `.github/workflows/release.yml` or `ci.yml` by
+  hand, take over the upstream version during the upgrade.
+
+## v0.1.1
+
+Tag without a GitHub release: its release run failed, see
+[releases](template-docs/releases.md#history).
+
+- Documentation has a scope: `base` for wp-plugin-base itself, `project` for
+  derived plugins. `npm run check:docs` checks the `scope` frontmatter.
+- `template-meta/project/` holds the `README.md` and `AGENTS.md` of new plugins.
 
 ## v0.1.0
+
+Tag without a GitHub release: its release run failed.
 
 - Initial template: CI gate with change classes, release workflow, test pyramid
   (PHPUnit, Vitest jsdom + Browser Mode, Playwright), i18n pipeline, Plugin

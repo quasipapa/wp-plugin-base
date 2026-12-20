@@ -47,13 +47,14 @@ template intentionally does not duplicate them.
   `AGENTS.md` and `CHANGELOG.md` of derived plugins.
 - `docs/` — **project-scope documentation skeleton** inherited by derived
   plugins (policy first, including the `using-the-base/` guides).
-- `template-meta/` — schemas, the base version, the
+- `template-meta/` — schemas, the base version and its release check, the
   [owner of every file](template-docs/architecture.md#file-classes) and the base
   lock of the generated project.
 - `template-tests/` — tests of the raw template, removed by `init`.
 - `scripts/` — build, CI, documentation, i18n and delivery checks plus
   `init-template.mjs`.
-- `.github/workflows/` — CI gate and release workflow.
+- `.github/workflows/` — CI gate, the plugin release (`release.yml`) and the
+  base release (`base-release.yml`, removed by `init`).
 - `src/`, `plugin-main.php`, `readme.txt` — a minimal example block that is
   replaced by your own plugin code.
 

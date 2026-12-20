@@ -208,6 +208,8 @@ jobs:
               run: npm ci
             - name: Initialize the template with the example values
               run: npm run init:example
+            - name: Load plugin configuration
+              run: node scripts/lib/print-github-env.mjs
             - name: Build production package
               run: npm run plugin:zip
             - name: Verify package contents and checksum
@@ -217,8 +219,9 @@ jobs:
               with:
                   name: wppb-ci-${{ github.run_id }}
                   path: |
-                      dist/${{ env.PACKAGE_ZIP }}
-                      dist/${{ env.PACKAGE_ZIP }}.sha256
+                      ${{ env.PACKAGE_ZIP }}
+                      ${{ env.PACKAGE_ZIP }}.sha256
+                  if-no-files-found: error
                   retention-days: 3
 
     ci-gate:

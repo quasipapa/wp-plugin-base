@@ -4,6 +4,72 @@ scope: project
 
 # Releases
 
-A `v*` tag triggers `.github/workflows/release.yml`: full local gate, version
-agreement check, reproducible ZIP + SHA-256 (`scripts/build-zip.sh`,
-`scripts/check-delivery.mjs`) and a GitHub release.
+A `v*` tag publishes the plugin as a GitHub release with an installable ZIP and
+its SHA-256 checksum.
+
+## Versions
+
+The version appears in five places, which must agree:
+
+- `version` in `package.json` and `src/block.json`;
+- `Version:` in the plugin header and the `…_VERSION` constant of the main PHP
+  file;
+- `Stable tag:` in `readme.txt`.
+
+`npm run check:versions` compares them. With `RELEASE_TAG=vX.Y.Z` set, it also
+compares them with the tag.
+
+## Build locally
+
+```bash
+npm ci
+npm run plugin:zip
+npm run check:package
+```
+
+`plugin:zip` writes `dist/<slug>.zip` and `dist/<slug>.zip.sha256`, with the slug
+from `plugin.config.json`. The ZIP contains one directory named after the slug,
+with the files of `packageFiles` and the directories of `packageDirs` from
+`plugin.config.json`. `check:package` checks the versions, the checksum, the
+required entries and that no development files are included.
+
+## Publish
+
+1. Raise the version in all five places and describe the changes in
+   `CHANGELOG.md`. Merge this through a pull request.
+2. Run the release workflow as a dry run on the branch or on `main`. It runs
+   every check of the release, but does not publish:
+
+   ```bash
+   gh workflow run release.yml --ref main -f release_tag=vX.Y.Z
+   ```
+
+3. Create an annotated tag on the tested commit and push it. The tag is the
+   approval of the release. The message follows the [naming](#naming) rules.
+
+   ```bash
+   git tag -a vX.Y.Z <commit> -m "Release vX.Y.Z Alpha"
+   git push origin vX.Y.Z
+   ```
+
+`.github/workflows/release.yml` then runs `npm run test:local`, compares the tag
+with the versions, builds and checks the ZIP, and creates the release with
+generated notes and both files. Any failed check stops it before publication.
+The job needs `contents: write`; the repository settings must allow this for
+workflow tokens.
+
+If the run fails because of the runner or the network, run it again with
+`gh run rerun <run-id> --failed`. If the code has to change, leave the tag
+without a release and publish the next PATCH version. Never move or reuse a
+published tag.
+
+## Naming
+
+The major version of the tag sets title and type of the release:
+
+| Tag | Tag message | Release title | Release type |
+| --- | --- | --- | --- |
+| `v0.*` | `Release <tag> Alpha` | `<tag> Alpha` | pre-release; never the "Latest" release |
+| any other `v*` | `Release <tag>` | `<tag>` | regular release |
+
+The step **Determine release type** sets both. A dry run shows them in its log.

@@ -14,6 +14,8 @@ always-current copy lives in this repository.
 - [Decisions](decisions/README.md) — ADRs about the base itself (architecture, release
   process, tooling choices).
 - [CI of the template](ci.md) — how this repository verifies the template.
+- [Releases](releases.md) — versions, breaking changes, changelog and the
+  steps to publish the base.
 - [Maintenance](maintenance.md) — dependency updates and security alerts of the
   base.
 - The using-the-base guides (`build`, `upgrade`, `skills`) are the exception:

@@ -263,6 +263,10 @@ const releaseWorkflow = readFileSync(
 	join( root, '.github/workflows/release.yml' ),
 	'utf8'
 );
+// Only in wp-plugin-base itself; init removes it.
+const baseReleaseWorkflow = readIfExists(
+	'.github/workflows/base-release.yml'
+);
 const composerScript = readFileSync(
 	join( root, 'scripts/composer.sh' ),
 	'utf8'
@@ -354,6 +358,14 @@ checkVersion( 'Node.js minimum and CI selection', nodeMinimum, [
 		'Release Node.js version',
 		capture( releaseWorkflow, /NODE_VERSION:\s*'([^']+)'/ ),
 	],
+	...( baseReleaseWorkflow
+		? [
+				[
+					'Base release Node.js version',
+					capture( baseReleaseWorkflow, /NODE_VERSION:\s*'([^']+)'/ ),
+				],
+			]
+		: [] ),
 ] );
 
 checkVersion( 'npm minimum', minimum( packageJson.engines.npm ), [] );
@@ -405,6 +417,7 @@ checkVersion( 'CI PHP matrix', phpMatrix, [] );
 const ciRunners = [
 	...ciWorkflow.matchAll( /^\s*runs-on:\s*(\S+)/gm ),
 	...releaseWorkflow.matchAll( /^\s*runs-on:\s*(\S+)/gm ),
+	...( baseReleaseWorkflow ?? '' ).matchAll( /^\s*runs-on:\s*(\S+)/gm ),
 ].map( ( match ) => match[ 1 ] );
 const githubRunner = ciRunners[ 0 ];
 checkVersion(

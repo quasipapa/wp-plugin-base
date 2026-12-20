@@ -45,7 +45,9 @@ there; a test fails otherwise. See
   `npm run test:local` green on `main`.
 - `npm run check` needs an initialized tree, and `init` rewrites the checkout.
   Run it in a throwaway clone: `npm ci && npm run init:example && npm run check`.
-- Changes to managed files are released via a `v*` tag (release.yml).
+- Changes to managed files reach plugins with a base release: a `v*` tag runs
+  `base-release.yml`. See [releases](template-docs/releases.md).
+  `release.yml` is the plugins' workflow; here it only runs dry runs.
 - Derived projects upgrade via `scripts/base-upgrade.mjs`; never edit their
   managed files from here.
 - Generic WordPress knowledge is not duplicated here — see

@@ -17,3 +17,4 @@ for derived plugins.
 | [0004](0004-package-json-keys.md) | `package.json` is upgraded key by key |
 | [0005](0005-create-from-release-tag.md) | Plugins are created from a release tag |
 | [0006](0006-pre-releases.md) | `0.x` releases are pre-releases |
+| [0007](0007-separate-release-workflows.md) | Base and plugins publish with separate workflows |

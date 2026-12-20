@@ -52,7 +52,7 @@ change the steps.
 
 ## Toolchain in CI
 
-- Node.js comes from `NODE_VERSION` in both workflows, npm from that Node.js
+- Node.js comes from `NODE_VERSION` in all workflows, npm from that Node.js
   release. `npm run check:docs` keeps `NODE_VERSION`, `engines` and the version
   matrix equal.
 - `jsdom` is a direct dev dependency although only Vitest uses it. Vitest
@@ -63,6 +63,20 @@ change the steps.
 - The Playwright server in `scripts/local-tests.sh` takes its version from
   `@playwright/test` in `package.json`, so a Dependabot update of that package
   needs no second change.
+
+## Release workflows
+
+The base has two release workflows; [releases](releases.md#workflows) describes
+both:
+
+- `base-release.yml` publishes the base. It is base-only.
+- `release.yml` publishes plugins. In the base it skips tag pushes and only runs
+  when dispatched, as a dry run of the example plugin.
+
+The **CI plugin artifact** job and `release.yml` read the ZIP path from
+`PACKAGE_ZIP`, which `scripts/lib/print-github-env.mjs` sets to
+`dist/<slug>.zip`. `scripts/ci.test.mjs` checks that every job using it loads it
+first and does not add `dist/` again, and that the upload fails without files.
 
 ## Merging into main
 

@@ -279,15 +279,18 @@ test( 'Versions reject invalid tags and inconsistent project metadata', ( t ) =>
 		mkdirSync( dirname( join( root, name ) ), { recursive: true } );
 		writeFileSync( join( root, name ), readFileSync( name ) );
 	}
-	assert.doesNotThrow( () => checkVersions( root, 'v0.1.0' ) );
-	for ( const tag of [ 'v9.9.9', 'v0.1', '' ] )
-		assert.throws( () => checkVersions( root, tag ) );
+	// The plugin's own version, which changes with every release.
+	const { version } = JSON.parse( readFileSync( 'package.json', 'utf8' ) );
+	const [ major, minor, patch ] = version.split( /[.-]/ ).map( Number );
+	const other = `${ major }.${ minor }.${ patch + 1 }`;
+	assert.doesNotThrow( () => checkVersions( root, `v${ version }` ) );
+	for ( const tag of [ `v${ other }`, `v${ major }.${ minor }`, '' ] )
+		assert.throws( () => checkVersions( root, tag ), tag );
+	const readme = readFileSync( 'readme.txt', 'utf8' );
+	assert.ok( readme.includes( `Stable tag: ${ version }\n` ) );
 	writeFileSync(
 		join( root, 'readme.txt' ),
-		readFileSync( 'readme.txt', 'utf8' ).replace(
-			'Stable tag: 0.1.0',
-			'Stable tag: 9.9.9'
-		)
+		readme.replace( `Stable tag: ${ version }`, `Stable tag: ${ other }` )
 	);
 	assert.throws( () => checkVersions( root ), /Version mismatch/ );
 } );
@@ -334,6 +337,59 @@ test( 'The translation template reports bugs to the configured repository', () =
 		pot.match( /^"Report-Msgid-Bugs-To: (.*)\\n"$/m )?.[ 1 ],
 		`https://github.com/${ cfg.repo }/issues`
 	);
+} );
+
+test( 'Workflows upload and publish the ZIP that plugin:zip builds', () => {
+	// print-github-env.mjs appends to GITHUB_ENV if it is set.
+	const { GITHUB_ENV, ...env } = process.env;
+	const { PACKAGE_ZIP } = Object.fromEntries(
+		execFileSync(
+			process.execPath,
+			[ 'scripts/lib/print-github-env.mjs' ],
+			{ encoding: 'utf8', env }
+		)
+			.trim()
+			.split( '\n' )
+			.map( ( line ) => [
+				line.slice( 0, line.indexOf( '=' ) ),
+				line.slice( line.indexOf( '=' ) + 1 ),
+			] )
+	);
+	const { scripts } = JSON.parse( readFileSync( 'package.json', 'utf8' ) );
+	assert.equal( PACKAGE_ZIP, `dist/${ cfg.slug }.zip` );
+	assert.equal(
+		scripts[ 'check:package' ].split( ' ' ).at( -1 ),
+		PACKAGE_ZIP
+	);
+	const users = [];
+	for ( const workflow of [ 'ci.yml', 'release.yml' ] ) {
+		const jobs = readFileSync( `.github/workflows/${ workflow }`, 'utf8' )
+			.split( /^jobs:$/m )[ 1 ]
+			.split( /^ {4}(?=[\w-]+:\s*$)/m );
+		for ( const job of jobs ) {
+			const use = job.search( /\$\{\{\s*env\.PACKAGE_ZIP|\$PACKAGE_ZIP/ );
+			if ( use === -1 ) continue;
+			const name = `${ workflow } ${ job.split( ':' )[ 0 ] }`;
+			users.push( name );
+			const load = job.indexOf( 'scripts/lib/print-github-env.mjs' );
+			assert.ok(
+				load !== -1 && load < use,
+				`${ name } loads PACKAGE_ZIP`
+			);
+			assert.doesNotMatch(
+				job,
+				/dist\/(?:\$\{\{\s*env\.PACKAGE_ZIP|\$PACKAGE_ZIP)/,
+				`${ name } prefixes dist/ twice`
+			);
+			if ( job.includes( 'actions/upload-artifact' ) )
+				assert.match(
+					job,
+					/if-no-files-found: error/,
+					`${ name } fails without files`
+				);
+		}
+	}
+	assert.deepEqual( users, [ 'ci.yml ci-artifact', 'release.yml release' ] );
 } );
 
 test( 'Raw HTML destinations are checked while HTML comments are ignored', () => {

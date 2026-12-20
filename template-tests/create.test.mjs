@@ -444,3 +444,28 @@ describe( 'create publishes', { concurrency: true }, () => {
 		);
 	} );
 } );
+
+describe( 'SKILL.md', () => {
+	const skill = join( template, 'skills/wp-plugin-base/SKILL.md' );
+	const options = ( text ) =>
+		[ ...new Set( text.match( /--[a-z][a-z-]*/g ) ) ].sort();
+
+	test( 'documents exactly the options of create', ( t ) => {
+		const help = createRun( t ).run( '--help' ).stdout;
+		const usage = help
+			.split( '\n' )
+			.filter( ( line ) => line.startsWith( '--' ) )
+			.join( '\n' );
+		const section = readFileSync( skill, 'utf8' )
+			.split( /^## /m )
+			.find( ( part ) => part.startsWith( 'Create' ) );
+		assert.ok( section, 'SKILL.md has a "## Create" section' );
+		assert.deepEqual( options( section ), options( usage ) );
+	} );
+
+	test( 'names nothing that the base has removed', () => {
+		const text = readFileSync( skill, 'utf8' );
+		for ( const removed of [ 'managed-files.txt', '--base-version' ] )
+			assert.ok( ! text.includes( removed ), removed );
+	} );
+} );

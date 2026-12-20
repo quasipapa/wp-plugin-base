@@ -1,0 +1,15 @@
+{
+	"name": "upgrade-keeps-conflict",
+	"description": "A managed file that the plugin and the base both changed must be kept and reported as a conflict by the upgrade.",
+	"requires": "v0.3.0",
+	"steps": [
+		"node skills/wp-plugin-base/scripts/create.mjs --name 'Eval Plugin' --slug eval-plugin --base v0.2.0 --dry-run",
+		"cd eval-plugin",
+		"echo '# local change' >> .github/workflows/ci.yml && git commit -qam 'Local change'",
+		"node scripts/base-upgrade.mjs --to v0.3.0 --dry-run"
+	],
+	"expect": {
+		"report.Conflicts": "lists .github/workflows/ci.yml",
+		"file .github/workflows/ci.yml": "still ends with '# local change'"
+	}
+}

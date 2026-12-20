@@ -14,6 +14,9 @@ const readIfExists = ( path ) =>
 const roots = [ 'docs', '.github' ].map( ( path ) => join( root, path ) );
 if ( existsSync( join( root, 'template-docs' ) ) )
 	roots.push( join( root, 'template-docs' ) );
+// The agent skill exists only in the base repository.
+if ( existsSync( join( root, 'skills' ) ) )
+	roots.push( join( root, 'skills' ) );
 if ( existsSync( join( root, 'template-meta/project' ) ) )
 	roots.push( join( root, 'template-meta/project' ) );
 const files = (

@@ -401,7 +401,33 @@ function main() {
 				'dry run, so nothing was published. To publish it:\n' +
 				`  cd ${ plan.target }\n  ${ publishCommand( plan ) }`
 		);
+		return;
 	}
+	try {
+		execFileSync(
+			'gh',
+			[
+				'repo',
+				'create',
+				plan.repo,
+				`--${ plan.public ? 'public' : 'private' }`,
+				`--source=${ plan.target }`,
+				'--remote=origin',
+				'--push',
+			],
+			{ stdio: 'inherit' }
+		);
+	} catch {
+		throw new Stop(
+			`gh repo create ${ plan.repo } failed. The plugin is committed in ${ plan.target }. ` +
+				`Check on GitHub whether ${ plan.repo } exists, then publish from there with:\n` +
+				`  ${ publishCommand( plan ) }`
+		);
+	}
+	console.log(
+		`\nCreated https://github.com/${ plan.repo } from wp-plugin-base ${ plan.tag }. Next:\n` +
+			`  cd ${ plan.target }\n  npm run env:start\n  npm run check`
+	);
 }
 
 try {

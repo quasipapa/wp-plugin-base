@@ -408,3 +408,39 @@ describe( 'create builds the plugin', { concurrency: true }, () => {
 		assert.ok( ! published( calls() ) );
 	} );
 } );
+
+describe( 'create publishes', { concurrency: true }, () => {
+	const plugin = [ '--name', 'My Plugin', '--slug', 'my-plugin' ];
+	const ghCalls = ( calls ) =>
+		calls
+			.filter( ( { tool } ) => tool === 'gh' )
+			.map( ( { args } ) => args );
+
+	for ( const visibility of [ 'private', 'public' ] ) {
+		test( `as a ${ visibility } repository, last`, ( t ) => {
+			const { dir, run, calls } = createRun( t );
+			const args = visibility === 'public' ? [ '--public' ] : [];
+			const result = run( ...plugin, ...args );
+			assert.equal( result.status, 0, result.stderr + result.stdout );
+			assert.deepEqual( calls().at( -1 ).args, [
+				'repo',
+				'create',
+				'octocat/my-plugin',
+				`--${ visibility }`,
+				`--source=${ join( dir, 'my-plugin' ) }`,
+				'--remote=origin',
+				'--push',
+			] );
+		} );
+	}
+
+	test( 'nothing in a dry run', ( t ) => {
+		const { run, calls } = createRun( t );
+		const result = run( ...plugin, '--dry-run' );
+		assert.equal( result.status, 0, result.stderr + result.stdout );
+		assert.deepEqual(
+			ghCalls( calls() ).filter( ( [ command ] ) => command !== 'api' ),
+			[]
+		);
+	} );
+} );

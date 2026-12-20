@@ -6,6 +6,29 @@ scope: base
 
 ## Unreleased
 
+### Added
+
+- The agent skill moved into this repository, to `skills/wp-plugin-base/`.
+  `init` removes it. Its `create` builds a plugin from a release tag, by default
+  the newest release, with a repository name that may differ from the slug. It
+  checks everything before it writes anything, formats, generates the
+  translations, commits and publishes as the last step; `--dry-run` stops
+  before that. See [ADR 0008](template-docs/decisions/0008-skill-in-base.md).
+
+### Changed
+
+- The README and the build guide create a plugin from a release tag instead of
+  `gh repo create --template`, which copied `main`.
+- New plugins' `AGENTS.md` says that agent rules of the plugin belong there and
+  that the guides in `docs/using-the-base/` take precedence for base topics.
+
+### Migration for derived plugins
+
+- Install the skill from this repository as `docs/using-the-base/skills.md`
+  describes. `quasipapa/wp-plugin-base-skill` is no longer maintained.
+- Optional: add the paragraph about agent rules from
+  `template-meta/project/AGENTS.md` to your `AGENTS.md`.
+
 ### Fixed
 
 - Release notes of the base and the changelog in upgrade pull requests no longer

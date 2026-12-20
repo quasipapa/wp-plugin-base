@@ -20,8 +20,8 @@ newest one.
 
 ## Alternatives considered
 
-- The GitHub template function: simple, but copies only a branch. It remains the
-  manual way until the skill supports tags.
+- The GitHub template function: simple, but copies only a branch. The manual
+  way in the README clones a release tag instead.
 
 ## Consequences
 

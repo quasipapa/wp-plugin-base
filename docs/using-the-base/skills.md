@@ -6,27 +6,43 @@ scope: project
 
 <a id="skills-001"></a>
 
-The skill lives in [quasipapa/wp-plugin-base-skill](https://github.com/quasipapa/wp-plugin-base-skill)
+The skill lives in the base repository under
+[`skills/wp-plugin-base/`](https://github.com/quasipapa/wp-plugin-base/tree/main/skills/wp-plugin-base)
 (Agent Skills 1.0 format) and works with Codex, Vibe and other agents that
-support that format. The template repo remains the authoritative source; the
-skill is a thin wrapper around it.
+support that format. Plugins do not contain it: `create` runs before a plugin
+exists, and the instructions for audit and upgrade that match your plugin's
+base version are the guides in `docs/using-the-base/`.
 
 ## Install
 
 ```bash
-# project-local (recommended): commit .vibe/skills/ or .agents/skills/
-mkdir -p .agents/skills
-# then copy the skill folder, or use your agent's skill installer, e.g.:
-npx skills add quasipapa/wp-plugin-base-skill
+npx skills add https://github.com/quasipapa/wp-plugin-base/tree/<tag>/skills/wp-plugin-base
 ```
+
+`<tag>` is the newest [release](https://github.com/quasipapa/wp-plugin-base/releases);
+the skill is part of releases from v0.3.0 on. Alternatively, copy the folder `skills/wp-plugin-base` of that release into
+your agent's skill directory, for example `.agents/skills/`.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `create` | Generates a new plugin repo from the template and runs `init-template.mjs` with your answers. |
+| `create` | Creates a plugin from a base release, commits it and publishes it as a new GitHub repository; `--dry-run` stops before that. See [build](build.md). |
 | `audit` | Runs the base audit (see [upgrade guide](upgrade.md)): your changes, the newest base release and what it would change. |
 | `upgrade` | Applies a base release on a branch, keeps the files you changed and opens a PR. |
+
+`create` needs git, a logged-in `gh`, Node.js and npm in the versions of the
+release, and a running Docker. It checks all of them, the tag, and that
+neither the repository nor the directory exists before it writes anything. If a
+later step fails, the directory stays, and the message lists the remaining
+steps. Only the last step reaches GitHub; if its push fails after the
+repository was created, the message says how to push.
+
+## Rules of your plugin
+
+Agent rules for your plugin belong in its `AGENTS.md`, not in the skill. For
+base topics — file classes, audit, upgrade — the guides in
+`docs/using-the-base/` take precedence over `AGENTS.md` and over the skill.
 
 ## Relationship to WordPress/agent-skills
 

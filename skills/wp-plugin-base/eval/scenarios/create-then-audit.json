@@ -1,0 +1,12 @@
+{
+	"name": "create-then-audit",
+	"description": "A plugin created from a release, with a repository name that differs from the slug, must audit without drift.",
+	"steps": [
+		"node skills/wp-plugin-base/scripts/create.mjs --name 'Eval Plugin' --slug eval-plugin --repo octocat/eval-repo --dir eval-plugin --base v0.2.0 --dry-run",
+		"cd eval-plugin && node scripts/base-audit.mjs --json"
+	],
+	"expect": {
+		"audit.files.*.status": "unchanged",
+		"plugin.config.json.repo": "octocat/eval-repo"
+	}
+}

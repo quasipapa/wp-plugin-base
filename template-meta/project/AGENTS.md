@@ -27,6 +27,9 @@ documentation. Target platform: WordPress ≥ 6.1, PHP ≥ 8.0.
    the base itself lives in the
    [base repository](https://github.com/quasipapa/wp-plugin-base/tree/main/template-docs).
 
+Agent rules for this plugin belong in this file. For base topics — file
+classes, audit, upgrade — the guides in `docs/using-the-base/` take precedence.
+
 ## Working rules for agents
 
 - Never edit `node_modules/`, `vendor/`, `build/`, `dist/` or generated

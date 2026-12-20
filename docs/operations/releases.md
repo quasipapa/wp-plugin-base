@@ -52,7 +52,8 @@ required entries and that no development files are included.
    git push origin vX.Y.Z
    ```
 
-`.github/workflows/release.yml` then runs `npm run test:local`, compares the tag
+`.github/workflows/release.yml` then runs `npm run test:local` and
+`npm run test:minimum`, compares the tag
 with the versions, builds and checks the ZIP, and creates the release with
 generated notes and both files. Any failed check stops it before publication.
 The job needs `contents: write`; the repository settings must allow this for

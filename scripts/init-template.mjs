@@ -28,6 +28,7 @@ import {
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { composerContentHash } from './lib/composer-hash.mjs';
 import { initOptions } from './lib/config.mjs';
 import { readFileClasses } from './lib/file-classes.mjs';
 
@@ -170,6 +171,17 @@ writeJson( 'composer.json', {
 	description,
 	license,
 } );
+// The renamed package invalidates the content-hash of composer.lock. Replace
+// only that line, so the file keeps Composer's formatting.
+if ( existsSync( at( 'composer.lock' ) ) ) {
+	writeFileSync(
+		at( 'composer.lock' ),
+		readText( 'composer.lock' ).replace(
+			/("content-hash": ")[0-9a-f]+"/,
+			`$1${ composerContentHash( readJson( 'composer.json' ) ) }"`
+		)
+	);
+}
 const lockfile = readJson( 'package-lock.json' );
 lockfile.name = slug;
 Object.assign( lockfile.packages[ '' ], { name: slug, license } );

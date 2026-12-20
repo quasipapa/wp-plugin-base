@@ -81,13 +81,15 @@ All other files are yours.
 - Add tests at the cheapest reliable layer (see
   [test strategy](../testing/strategy.md)): PHPUnit for PHP, Vitest for JS
   (jsdom project by default, Browser Mode for component tests), Playwright for
-  WordPress E2E.
+  WordPress E2E. Keep at least one test in `tests/e2e/`: the minimum lane runs
+  that directory on the declared WordPress minimum.
 
 ## 5. Verify
 
 ```bash
 npm run check        # source gate: docs, format, lints, unit tests, i18n, build
 npm run test:local   # full gate: wp-env integration, Plugin Check, Playwright, Browser Mode
+npm run test:minimum # WordPress E2E and Plugin Check on the declared minimum
 ```
 
 Open a PR; the CI gate must be green before merge.

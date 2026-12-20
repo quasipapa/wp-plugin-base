@@ -16,8 +16,10 @@ always-current copy lives in this repository.
 - [CI of the template](ci.md) — how this repository verifies the template.
 - [Releases](releases.md) — versions, breaking changes, changelog and the
   steps to publish the base.
-- [Maintenance](maintenance.md) — dependency updates and security alerts of the
-  base.
+- [Maintenance](maintenance.md) — dependency updates, security alerts and the
+  sync with `youtube-player`.
+- [Audits](audits/) — dated records, such as the
+  [sync of 2026-12-20](audits/youtube-player-sync-2026-12-20.md).
 - The using-the-base guides (`build`, `upgrade`, `skills`) are the exception:
   their authoritative copies live in [`docs/using-the-base/`](../docs/using-the-base)
   because derived projects inherit them as _managed_ files — they are part of

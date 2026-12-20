@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { promisify } from 'node:util';
 import Ajv from 'ajv/dist/2020.js';
+import { composerContentHash } from '../scripts/lib/composer-hash.mjs';
 import { classesOf, readFileClasses } from '../scripts/lib/file-classes.mjs';
 import {
 	copyTemplate,
@@ -185,6 +186,11 @@ describe( 'initialized project', () => {
 			);
 			assert.equal( manifest.license, 'GPL-3.0-or-later' );
 		}
+		assert.equal(
+			readJson( root, 'composer.lock' )[ 'content-hash' ],
+			composerContentHash( readJson( root, 'composer.json' ) ),
+			'composer.lock matches the renamed composer.json'
+		);
 		const lockfile = readJson( root, 'package-lock.json' );
 		assert.equal( lockfile.name, 'my-plugin' );
 		assert.equal( lockfile.packages[ '' ].name, 'my-plugin' );

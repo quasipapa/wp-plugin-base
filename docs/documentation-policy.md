@@ -43,8 +43,10 @@ that merely happens to exist is not automatically a requirement.
 - `requirements/` contains accepted, testable obligations.
 - `architecture/` describes boundaries, components, flows and decisions.
 - `user/` serves editors: visible controls, their location, effects and messages.
+  Create it when the plugin has editor-facing controls beyond the block itself.
 - `integrations/` owns public contracts for theme and adapter developers:
-  attributes, CSS properties, PHP filters and JavaScript events.
+  attributes, CSS properties, PHP filters and JavaScript events. Create it when
+  the plugin offers such a contract.
 - Site configuration in `operations/` serves website administrators.
 - `development/` contains reproducible setup and contribution procedures.
 - `testing/strategy.md` defines verification layers and their purpose.
@@ -61,6 +63,32 @@ that merely happens to exist is not automatically a requirement.
   authoritative.
 - GitHub issues are the actionable backlog, milestones are mutable release
   scope, and GitHub releases are immutable evidence of delivery.
+
+Every other document listed here exists from the start, at least as a short
+skeleton.
+
+## Single source
+
+Each rule, procedure, interface and decision has exactly one owning document,
+chosen by the document roles above. Other documents give at most a sentence of
+context and link to the owner. A change of the rule is then a one-place edit.
+
+Executable configuration, such as workflows, scripts and configuration files,
+is authoritative for what runs. Its owning document describes the contract.
+Code comments link to that document instead of restating the rule.
+
+These are not duplicates:
+
+- Dated records in `audits/` keep the facts and values of their date, even
+  after the current rule changes.
+- Requirements, ADRs and audits may keep exact version values as defined under
+  [required reconstruction detail](#required-reconstruction-detail).
+- The pull request template is the executable form of the pull request
+  questions under [change workflow and ownership](#change-workflow-and-ownership).
+
+When a change would restate a rule that another document owns, link to the
+owner instead. When you find a duplicate, consolidate it into the owning
+document, replace the copies with links and leave dated records unchanged.
 
 ## Stable identifiers
 
@@ -89,7 +117,10 @@ Idea statuses are `idea`, `evaluating`, `formalized`, `deferred` or `rejected`.
 Roadmap statuses are `planned`, `in progress`, `delivered`, `deferred` or
 `cancelled`. Requirements are `accepted`, `deprecated` or `retired`. ADRs use
 `proposed`, `accepted`, `superseded` or `rejected`; decisions reconstructed from
-evidence say `Accepted – documented retrospectively`.
+evidence say `Accepted – documented retrospectively`. When a later ADR replaces
+only part of an earlier one, the earlier ADR keeps its status and names the
+replaced part, for example `Accepted; the WordPress minimum is superseded by
+ADR 0004`. Record one decision per ADR so that partial supersession stays rare.
 
 Do not delete an idea when it is formalized or rejected. Keep a short record and
 link its outcome. Large inactive collections may move to an archive while their
@@ -143,7 +174,7 @@ matrix instead of copying current version numbers.
 ## Change workflow and ownership
 
 The product owner decides product intent, priority, release commitments, legal
-assessment and acceptance of significant trade-offs. Codex or another
+assessment and acceptance of significant trade-offs. An AI agent or another
 contributor may inventory changes, draft requirements and ADRs, update links,
 maintain traceability, identify drift and prepare verification. Significant
 product or architecture decisions remain subject to human review.
@@ -155,6 +186,8 @@ Every pull request answers:
 - Is an architectural decision added or superseded?
 - Does the change affect an idea, roadmap outcome or target release?
 - Do setup, tests, operations or user guidance change?
+- Does the change restate a rule that another document owns? If so, link to the
+  owner instead ([single source](#single-source)).
 - If no documentation changes are needed, why not?
 
 Documentation changes ship with the code or workflow change they describe. A
@@ -187,7 +220,6 @@ a particular release passed them.
 | Idea accepted, rejected or scheduled               | Idea register, roadmap, related requirements and traceability                                               |
 | Issue, milestone or delivery relationship changes  | Traceability and the owning idea, roadmap or requirement entry                                              |
 | Support or security process changes                | Maintenance, SECURITY.md and affected user or release guidance                                              |
-| Separate MCP investigation changes                 | MCP documentation and its local index                                                                       |
 | Document added, moved, renamed or retired          | Documentation index, affected links and document roles in this policy                                       |
 | Document audience or entry point changes           | Role-based reading paths and question-based navigation in index.md                                          |
 | Historical fact corrected                          | Dated record or project history with the correction's source; preserve the original scope and date          |
@@ -220,7 +252,7 @@ This documentation schema originates from the
 [wp-plugin-base](https://github.com/quasipapa/wp-plugin-base) template. Do not
 introduce a second requirement source (e.g. OpenSpec) without a dedicated ADR.
 
-## Audience and single ownership
+## Audience and content placement
 
 The index provides reading paths for WordPress editors, WordPress website
 administrators, WordPress theme and integration developers, plugin developers,
@@ -236,9 +268,8 @@ serialized attribute schemas and event payloads in `integrations/`. Architecture
 explains implementation mechanisms and decisions, linking to the public contracts.
 Administration instructions own site-wide configuration and responsibilities.
 
-Describe each interface, procedure or historical observation in its owning
-location. Other documents provide short context and links. Test instructions
-belong in `testing/`; execution results belong in `audits/`. When splitting or
+Place content according to the [single source](#single-source) rule. Test
+instructions belong in `testing/`; execution results belong in `audits/`. When splitting or
 moving content, preserve technical details, update inbound links and consolidate
 overlapping checks into the existing manual cases. Changes to UI labels require
 review of editorial instructions; changes to public interfaces require review

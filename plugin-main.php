@@ -3,7 +3,7 @@
  * Plugin Name:       {{NAME}}
  * Description:       {{NAME}} — generated from wp-plugin-base.
  * Version:           0.1.0
- * Requires at least: 6.1
+ * Requires at least: 6.6
  * Requires PHP:      8.0
  * Author:            {{AUTHOR}}
  * Copyright:         2026 {{AUTHOR}}

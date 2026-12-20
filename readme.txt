@@ -1,8 +1,8 @@
 === {{NAME}} ===
 Contributors: {{AUTHOR}}
 Tags: wordpress, block
-Requires at least: 6.1
-Tested up to: 6.6
+Requires at least: 6.6
+Tested up to: 7.2
 Requires PHP: 8.0
 Stable tag: 0.1.0
 License: {{LICENSE}}

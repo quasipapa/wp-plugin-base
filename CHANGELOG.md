@@ -4,7 +4,7 @@ scope: base
 
 # Changelog — wp-plugin-base
 
-## Unreleased
+## v0.3.0
 
 ### Added
 
@@ -53,6 +53,12 @@ scope: base
 - New plugins' `AGENTS.md` says that agent rules of the plugin belong there and
   that the guides in `docs/using-the-base/` take precedence for base topics.
 
+### Fixed
+
+- Release notes of the base and the changelog in upgrade pull requests no longer
+  break mid-sentence. GitHub shows every line break there, so wrapped lines of
+  paragraphs and list items are joined.
+
 ### Migration for derived plugins
 
 - Install the skill from this repository as `docs/using-the-base/skills.md`
@@ -73,12 +79,6 @@ scope: base
   from `docs/index.md`. `check:docs` checks coverage and traceability only when
   these files exist.
 - Optional: protect `main` as `docs/operations/ci.md` describes.
-
-### Fixed
-
-- Release notes of the base and the changelog in upgrade pull requests no longer
-  break mid-sentence. GitHub shows every line break there, so wrapped lines of
-  paragraphs and list items are joined.
 
 ## v0.2.0
 

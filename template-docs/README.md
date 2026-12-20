@@ -9,7 +9,8 @@ not the plugins generated from it. This directory is _not_ copied into
 derived projects (`scripts/init-template.mjs` removes it); the authoritative,
 always-current copy lives in this repository.
 
-- [Architecture](architecture.md) — file classes, lock format, `init` sequence.
+- [Architecture](architecture.md) — file classes, lock format, `init` sequence,
+  audit and upgrade.
 - [Decisions](decisions/README.md) — ADRs about the base itself (architecture, release
   process, tooling choices).
 - [CI of the template](ci.md) — how this repository verifies the template.

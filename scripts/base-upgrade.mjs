@@ -1,98 +1,209 @@
 #!/usr/bin/env node
 /**
- * Upgrades the base-managed files of a derived wp-plugin-base project to a
- * target base release on a new branch and opens a pull request.
+ * Upgrades the base-owned files of a plugin to a base release and opens a pull
+ * request. Files that the plugin changed stay as they are and are reported.
  *
- * Usage: node scripts/base-upgrade.mjs --to v1.2.0 [--base quasipapa/wp-plugin-base]
+ * Everything is prepared in temporary directories. The checkout does not change,
+ * and a failure before the commit leaves nothing behind.
  *
- * - fetches the managed files from the base repo at the target tag
- * - locally modified managed files are kept and listed as conflicts
- * - template-meta/base-lock.json is updated to the new base version + hashes
- * - creates branch base/upgrade-<tag> and a PR via gh
+ * Usage: node scripts/base-upgrade.mjs --to vX.Y.Z [--dry-run]
  */
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { comparePlugin, fetchRelease, run } from './lib/base-release.mjs';
 import { loadBaseLock, moduleRoot } from './lib/config.mjs';
+import {
+	applyPackageJson,
+	changelogBetween,
+	compareVersions,
+	formatReport,
+	isVersion,
+} from './lib/upgrade-plan.mjs';
 
-const args = process.argv.slice( 2 );
-const to = args[ args.indexOf( '--to' ) + 1 ];
-const baseRepo =
-	args[ args.indexOf( '--base' ) + 1 ] ?? 'quasipapa/wp-plugin-base';
+const git = ( ...args ) => run( 'git', args, { cwd: moduleRoot } );
 
-if ( ! to || ! /^v\d+\.\d+\.\d+$/.test( to ) ) {
-	console.error( 'Usage: node scripts/base-upgrade.mjs --to vX.Y.Z' );
-	process.exit( 1 );
-}
-
-const run = ( cmd, cmdArgs, opts = {} ) =>
-	execFileSync( cmd, cmdArgs, {
-		encoding: 'utf8',
-		stdio: 'inherit',
-		...opts,
+function readOptions() {
+	const { values } = parseArgs( {
+		options: {
+			to: { type: 'string' },
+			'dry-run': { type: 'boolean', default: false },
+		},
 	} );
+	if ( ! isVersion( values.to ?? '' ) )
+		throw new Error(
+			'Usage: node scripts/base-upgrade.mjs --to vX.Y.Z [--dry-run]'
+		);
+	return { to: values.to, dryRun: values[ 'dry-run' ] };
+}
 
-const lock = loadBaseLock( moduleRoot );
-const managed = Object.keys( lock.managedFiles );
+function checkRepository( branch ) {
+	if ( git( 'status', '--porcelain' ) )
+		throw new Error(
+			'The working tree has uncommitted changes. Commit or stash them first.'
+		);
+	if (
+		git( 'branch', '--list', branch ) ||
+		git( 'ls-remote', 'origin', `refs/heads/${ branch }` )
+	)
+		throw new Error(
+			`The branch ${ branch } already exists locally or on origin. Finish or delete it first.`
+		);
+}
 
-run( 'git', [ 'fetch', `https://github.com/${ baseRepo }.git`, to ] );
-run( 'git', [ 'switch', '-c', `base/upgrade-${ to }` ] );
-
-const conflicts = [];
-for ( const file of managed ) {
-	const localHash = existsSync( join( moduleRoot, file ) )
-		? createHash( 'sha256' )
-				.update( readFileSync( join( moduleRoot, file ) ) )
-				.digest( 'hex' )
-		: null;
-	if ( localHash && localHash !== lock.managedFiles[ file ] ) {
-		conflicts.push( file );
-		continue; // keep the local modification
+/**
+ * Writes the planned changes.
+ *
+ * @param {Object} plan    Result of planUpgrade().
+ * @param {Object} lock    New base lock.
+ * @param {string} release Directory of the initialized release.
+ * @param {string} project Directory to change.
+ */
+function applyPlan( plan, lock, release, project ) {
+	const writeJson = ( path, value ) =>
+		writeFileSync(
+			join( project, path ),
+			JSON.stringify( value, null, '\t' ) + '\n'
+		);
+	for ( const [ path, status ] of Object.entries( plan.files ) ) {
+		if ( status === 'remove' ) rmSync( join( project, path ) );
+		if ( status === 'update' || status === 'add' ) {
+			mkdirSync( dirname( join( project, path ) ), { recursive: true } );
+			copyFileSync( join( release, path ), join( project, path ) );
+		}
 	}
-	run( 'git', [ 'checkout', `FETCH_HEAD`, '--', file ] );
+	const changedKeys = plan.packageJson.filter( ( { status } ) =>
+		[ 'update', 'add', 'remove' ].includes( status )
+	);
+	if ( changedKeys.length )
+		writeJson(
+			'package.json',
+			applyPackageJson(
+				JSON.parse(
+					readFileSync( join( project, 'package.json' ), 'utf8' )
+				),
+				changedKeys
+			)
+		);
+	if ( changedKeys.some( ( { section } ) => section !== 'scripts' ) )
+		run(
+			'npm',
+			[
+				'install',
+				'--package-lock-only',
+				'--ignore-scripts',
+				'--no-audit',
+				'--no-fund',
+			],
+			{ cwd: project }
+		);
+	// The lock describes the base, also for files the plugin has changed.
+	writeJson( 'template-meta/base-lock.json', lock );
 }
 
-// Rewrite the lock to the new base version with the new hashes.
-const newManaged = {};
-for ( const file of managed ) {
-	const path = join( moduleRoot, file );
-	if ( existsSync( path ) )
-		newManaged[ file ] = createHash( 'sha256' )
-			.update( readFileSync( path ) )
-			.digest( 'hex' );
+/**
+ * Commits the upgrade to a new branch, using a temporary worktree.
+ *
+ * @param {string}   branch   Name of the new branch.
+ * @param {string}   worktree Directory to create.
+ * @param {string}   message  Commit message.
+ * @param {Function} apply    Changes the files in the worktree.
+ */
+function commitUpgrade( branch, worktree, message, apply ) {
+	let committed = false;
+	try {
+		git( 'worktree', 'add', '--quiet', '-b', branch, worktree );
+		apply();
+		run( 'git', [ 'add', '--all' ], { cwd: worktree } );
+		run( 'git', [ 'commit', '--quiet', '-m', message ], {
+			cwd: worktree,
+		} );
+		committed = true;
+	} finally {
+		// Creating the worktree can fail halfway, with or without the branch.
+		if ( existsSync( worktree ) )
+			git( 'worktree', 'remove', '--force', worktree );
+		if ( ! committed && git( 'branch', '--list', branch ) )
+			git( 'branch', '--quiet', '-D', branch );
+	}
 }
-writeFileSync(
-	join( moduleRoot, 'template-meta/base-lock.json' ),
-	JSON.stringify(
-		{ baseRepo, baseVersion: to, managedFiles: newManaged },
-		null,
-		'\t'
-	) + '\n'
-);
 
-run( 'git', [ 'add', '-A' ] );
-run( 'git', [
-	'commit',
-	'-m',
-	`chore(base): upgrade wp-plugin-base to ${ to }\n\nManaged files updated from ${ baseRepo }@${ to }.` +
-		( conflicts.length
-			? `\n\nLocally modified and kept: ${ conflicts.join( ', ' ) }`
-			: '' ),
-] );
-run( 'git', [ 'push', '-u', 'origin', `base/upgrade-${ to }` ] );
-run( 'gh', [
-	'pr',
-	'create',
-	'--title',
-	`chore(base): upgrade wp-plugin-base to ${ to }`,
-	'--body',
-	`Upgrades base-managed files from ${ baseRepo } to ${ to }.` +
-		( conflicts.length
-			? `\n\nLocally modified files kept unchanged: ${ conflicts.join( ', ' ) }`
-			: '' ),
-	'--head',
-	`base/upgrade-${ to }`,
-] );
+function publish( branch, title, body ) {
+	try {
+		git( 'push', '--quiet', '-u', 'origin', branch );
+		return run(
+			'gh',
+			[
+				'pr',
+				'create',
+				'--head',
+				branch,
+				'--title',
+				title,
+				'--body-file',
+				'-',
+			],
+			{ cwd: moduleRoot, input: body }
+		);
+	} catch ( error ) {
+		throw new Error(
+			`${ error.message }\n\nThe upgrade is committed on the local branch ${ branch }. Publish it with:\n` +
+				`  git push -u origin ${ branch }\n` +
+				`  gh pr create --head ${ branch }`
+		);
+	}
+}
 
-console.log( `Upgrade to ${ to } prepared on branch base/upgrade-${ to }.` );
+function upgrade( temporary ) {
+	const { to, dryRun } = readOptions();
+	const { baseRepo, baseVersion } = loadBaseLock( moduleRoot );
+	if ( compareVersions( to, baseVersion ) <= 0 )
+		throw new Error(
+			`${ to } is not newer than the current base version ${ baseVersion }.`
+		);
+	const branch = `base/upgrade-${ to }`;
+	if ( ! dryRun ) checkRepository( branch );
+
+	const release = join( temporary, 'release' );
+	const { lock, changelog } = fetchRelease( moduleRoot, to, release );
+	const plan = comparePlugin( moduleRoot, lock, release );
+	const report = formatReport( {
+		plan,
+		repo: baseRepo,
+		from: baseVersion,
+		to,
+		changelog: changelogBetween( changelog, baseVersion, to ),
+	} );
+	console.log( report );
+	if ( dryRun ) {
+		console.log( '\nDry run: nothing was changed.' );
+		return;
+	}
+
+	const title = `chore(base): upgrade wp-plugin-base to ${ to }`;
+	const worktree = join( temporary, 'worktree' );
+	commitUpgrade( branch, worktree, title, () =>
+		applyPlan( plan, lock, release, worktree )
+	);
+	const url = publish( branch, title, report );
+	console.log( `\nPull request for ${ branch }: ${ url }` );
+}
+
+const temporary = mkdtempSync( join( tmpdir(), 'wppb-upgrade-' ) );
+try {
+	upgrade( temporary );
+} catch ( error ) {
+	console.error( error.message );
+	process.exitCode = 1;
+} finally {
+	rmSync( temporary, { recursive: true, force: true } );
+}

@@ -26,3 +26,15 @@ export function loadBaseLock( root = moduleRoot ) {
 		readFileSync( resolve( root, 'template-meta/base-lock.json' ), 'utf8' )
 	);
 }
+
+/** Options of init-template.mjs by key of plugin.config.json. */
+export const initOptions = {
+	name: 'name',
+	slug: 'slug',
+	textDomain: 'text-domain',
+	namespace: 'namespace',
+	prefix: 'prefix',
+	author: 'author',
+	repo: 'repo',
+	license: 'license',
+};

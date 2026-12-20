@@ -7,64 +7,24 @@
  * Usage: node --test template-tests/*.test.mjs
  */
 import assert from 'node:assert/strict';
-import { execFile, execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-	cpSync,
-	existsSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	symlinkSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { readdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import Ajv from 'ajv/dist/2020.js';
 import { classesOf, readFileClasses } from '../scripts/lib/file-classes.mjs';
+import {
+	copyTemplate,
+	init,
+	read,
+	readJson,
+	template,
+	trackedFiles,
+} from './helpers.mjs';
 
-const template = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const LONG_SLUG = 'a-remarkably-long-plugin-slug-for-the-test-suite';
-
-const trackedFiles = execFileSync(
-	'git',
-	[ 'ls-files', '-z', '--cached', '--others', '--exclude-standard' ],
-	{ cwd: template, encoding: 'utf8' }
-)
-	.split( '\0' )
-	.filter( ( path ) => path && existsSync( join( template, path ) ) );
-
-function copyTemplate( t ) {
-	const root = mkdtempSync( join( tmpdir(), 'wppb-init-' ) );
-	t.after( () => rmSync( root, { recursive: true, force: true } ) );
-	for ( const path of trackedFiles )
-		cpSync( join( template, path ), join( root, path ) );
-	return root;
-}
-
-function init( root, options = {} ) {
-	const args = {
-		name: 'My Plugin',
-		slug: 'my-plugin',
-		author: 'octocat',
-		repo: 'octocat/my-plugin',
-		...options,
-	};
-	return spawnSync(
-		process.execPath,
-		[
-			'scripts/init-template.mjs',
-			...Object.entries( args ).flatMap( ( [ key, value ] ) => [
-				`--${ key }`,
-				value,
-			] ),
-		],
-		{ cwd: root, encoding: 'utf8' }
-	);
-}
 
 function initialized( t, options ) {
 	const root = copyTemplate( t );
@@ -90,9 +50,6 @@ const snapshot = ( root ) =>
 				.digest( 'hex' ),
 		] )
 	);
-
-const read = ( root, path ) => readFileSync( join( root, path ), 'utf8' );
-const readJson = ( root, path ) => JSON.parse( read( root, path ) );
 
 describe( 'file classes', () => {
 	const classes = readFileClasses( template );

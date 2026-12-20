@@ -4,7 +4,7 @@ scope: base
 
 # ADR 0003: Conflicts keep the local file and the upstream hash
 
-- Status: Accepted, upgrade part implemented with WP3
+- Status: Accepted
 - Date of decision: 2026-12-20
 - Origin: decision D3 in [#6](https://github.com/quasipapa/wp-plugin-base/issues/6)
 

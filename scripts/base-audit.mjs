@@ -1,89 +1,115 @@
 #!/usr/bin/env node
 /**
- * Audits a derived wp-plugin-base project against its base lock:
- * - unchanged / locally modified / upgrade-available per managed file
- * - latest available base release vs. the locked baseVersion
+ * Reports how a plugin differs from its base and what the newest base release
+ * would change. Changes nothing in the project.
  *
  * Usage: node scripts/base-audit.mjs [--json]
- * Exit code 0 always; the report is the output. (CI uses --json for gating
- * on unexpected drift when desired.)
+ *
+ * Exit code 0 means that the report was written, whatever it contains.
  */
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadBaseLock, loadConfig, moduleRoot } from './lib/config.mjs';
+import { parseArgs } from 'node:util';
+import {
+	comparePlugin,
+	fetchRelease,
+	listReleases,
+} from './lib/base-release.mjs';
+import { loadBaseLock, moduleRoot } from './lib/config.mjs';
+import {
+	compareVersions,
+	formatPlan,
+	newestVersion,
+} from './lib/upgrade-plan.mjs';
 
-const args = process.argv.slice( 2 );
-const asJson = args.includes( '--json' );
+function checkReleases( { baseRepo, baseVersion } ) {
+	try {
+		const latestBase = newestVersion( listReleases( baseRepo ) );
+		const isNewer =
+			latestBase && compareVersions( latestBase, baseVersion ) > 0;
+		return {
+			releaseCheck: isNewer ? 'upgrade-available' : 'up-to-date',
+			latestBase,
+			upgradeAvailable: isNewer ? latestBase : null,
+		};
+	} catch ( error ) {
+		return {
+			releaseCheck: 'failed',
+			releaseCheckError: error.message,
+			latestBase: null,
+			upgradeAvailable: null,
+		};
+	}
+}
 
-const cfg = loadConfig( moduleRoot );
-const lock = loadBaseLock( moduleRoot );
+function compareWith( version ) {
+	if ( ! version ) return comparePlugin( moduleRoot );
+	const temporary = mkdtempSync( join( tmpdir(), 'wppb-audit-' ) );
+	try {
+		const release = join( temporary, 'release' );
+		const { lock } = fetchRelease( moduleRoot, version, release );
+		return comparePlugin( moduleRoot, lock, release );
+	} catch ( error ) {
+		return {
+			compareError: `Could not compare with ${ version }: ${ error.message }`,
+			...comparePlugin( moduleRoot ),
+		};
+	} finally {
+		rmSync( temporary, { recursive: true, force: true } );
+	}
+}
 
-const hash = ( path ) =>
-	createHash( 'sha256' ).update( readFileSync( path ) ).digest( 'hex' );
+function formatAudit( report ) {
+	const summary = {
+		'up-to-date': `Up to date: there is no base release newer than ${ report.baseVersion }.`,
+		'upgrade-available':
+			`Upgrade available: ${ report.baseVersion } -> ${ report.upgradeAvailable }\n` +
+			`Run: node scripts/base-upgrade.mjs --to ${ report.upgradeAvailable }`,
+		failed: `Could not check for base releases: ${ report.releaseCheckError }`,
+	}[ report.releaseCheck ];
+	const statuses = [
+		...Object.values( report.files ),
+		...report.packageJson,
+	].map( ( { status } ) => status );
+	const unchanged = statuses.filter( ( status ) => status === 'unchanged' );
+	return [
+		`Base: ${ report.baseRepo } ${ report.baseVersion }`,
+		summary,
+		report.compareError,
+		`${ unchanged.length } of ${ statuses.length } files and package.json entries are identical to the base.`,
+		formatPlan( {
+			files: Object.fromEntries(
+				Object.entries( report.files ).map( ( [ path, entry ] ) => [
+					path,
+					entry.status,
+				] )
+			),
+			packageJson: report.packageJson,
+		} ),
+	]
+		.filter( Boolean )
+		.join( '\n\n' );
+}
 
+const { values: options } = parseArgs( {
+	options: { json: { type: 'boolean', default: false } },
+} );
+const { baseRepo, baseVersion } = loadBaseLock( moduleRoot );
+const releases = checkReleases( { baseRepo, baseVersion } );
+const { files, ...comparison } = compareWith( releases.upgradeAvailable );
 const report = {
-	baseRepo: lock.baseRepo,
-	baseVersion: lock.baseVersion,
-	files: {},
+	baseRepo,
+	baseVersion,
+	...releases,
+	...comparison,
+	files: Object.fromEntries(
+		Object.entries( files ).map( ( [ path, status ] ) => [
+			path,
+			{ status },
+		] )
+	),
 };
-
-for ( const [ file, lockedHash ] of Object.entries( lock.managedFiles ) ) {
-	const path = join( moduleRoot, file );
-	if ( ! existsSync( path ) ) {
-		report.files[ file ] = { status: 'missing' };
-		continue;
-	}
-	const local = hash( path );
-	if ( local === lockedHash ) {
-		report.files[ file ] = { status: 'unchanged' };
-	} else {
-		report.files[ file ] = { status: 'locally-modified', sha256: local };
-	}
-}
-
-// Latest base release (best effort; offline runs skip this).
-let latestBase = null;
-try {
-	const { execFileSync } = await import( 'node:child_process' );
-	latestBase = execFileSync(
-		'gh',
-		[
-			'api',
-			`repos/${ lock.baseRepo }/releases/latest`,
-			'--jq',
-			'.tag_name',
-		],
-		{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] }
-	).trim();
-} catch {
-	latestBase = null;
-}
-report.latestBase = latestBase;
-report.upgradeAvailable =
-	latestBase && latestBase !== lock.baseVersion ? latestBase : null;
-
-if ( asJson ) {
-	console.log( JSON.stringify( report, null, 2 ) );
-} else {
-	const counts = { unchanged: 0, 'locally-modified': 0, missing: 0 };
-	for ( const entry of Object.values( report.files ) )
-		counts[ entry.status ]++;
-	console.log(
-		`Base: ${ report.baseRepo } @ ${ report.baseVersion }` +
-			( report.latestBase ? ` (latest: ${ report.latestBase })` : '' )
-	);
-	console.log(
-		`Managed files: ${ counts.unchanged } unchanged, ` +
-			`${ counts[ 'locally-modified' ] } locally modified, ${ counts.missing } missing.`
-	);
-	for ( const [ file, entry ] of Object.entries( report.files ) ) {
-		if ( entry.status !== 'unchanged' )
-			console.log( `  ${ entry.status }: ${ file }` );
-	}
-	if ( report.upgradeAvailable )
-		console.log(
-			`Upgrade available: ${ report.baseVersion } -> ${ report.upgradeAvailable } ` +
-				`(run: node scripts/base-upgrade.mjs --to ${ report.upgradeAvailable })`
-		);
-}
+console.log(
+	options.json ? JSON.stringify( report, null, 2 ) : formatAudit( report )
+);

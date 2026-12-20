@@ -4,7 +4,7 @@ scope: base
 
 # ADR 0004: Upgrade package.json key by key
 
-- Status: Accepted, upgrade part implemented with WP3
+- Status: Accepted
 - Date of decision: 2026-12-20
 - Origin: decision D4 in [#6](https://github.com/quasipapa/wp-plugin-base/issues/6)
 

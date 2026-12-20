@@ -20,6 +20,9 @@ scope: base
 ### Added
 
 - `.github/dependabot.yml` with grouped weekly updates and a cooldown.
+- `Protect main` ruleset for the base repository; see
+  [CI of the template](template-docs/ci.md#merging-into-main). Derived plugins
+  do not inherit it.
 
 ### Fixed
 

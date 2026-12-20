@@ -7,6 +7,7 @@ import {
 	formatReport,
 	newestVersion,
 	planUpgrade,
+	unwrapMarkdown,
 } from './lib/upgrade-plan.mjs';
 
 /**
@@ -184,6 +185,63 @@ test( 'The changelog excerpt covers the versions after the current one', () => {
 	);
 } );
 
+test( 'Wrapped Markdown lines are joined, other line breaks stay', () => {
+	const markdown = [
+		'### Changed',
+		'',
+		'- A wrapped',
+		'  list item.',
+		'  - A nested',
+		'    item.',
+		'1. A numbered',
+		'   item.',
+		'',
+		'A wrapped',
+		'paragraph [with a',
+		'link](a.md).',
+		'',
+		'A hard break  ',
+		'and a backslash\\',
+		'break.',
+		'',
+		'```bash',
+		'git tag -a v1.0.0',
+		'git push',
+		'```',
+		'',
+		'| Tag | Reason |',
+		'| --- | --- |',
+		'> A wrapped',
+		'> quote.',
+	].join( '\n' );
+	assert.equal(
+		unwrapMarkdown( markdown ),
+		[
+			'### Changed',
+			'',
+			'- A wrapped list item.',
+			'  - A nested item.',
+			'1. A numbered item.',
+			'',
+			'A wrapped paragraph [with a link](a.md).',
+			'',
+			'A hard break  ',
+			'and a backslash\\',
+			'break.',
+			'',
+			'```bash',
+			'git tag -a v1.0.0',
+			'git push',
+			'```',
+			'',
+			'| Tag | Reason |',
+			'| --- | --- |',
+			'> A wrapped',
+			'> quote.',
+		].join( '\n' )
+	);
+} );
+
 describe( 'report', () => {
 	const report = ( files, packageJson = [], changelog = '' ) =>
 		formatReport( {
@@ -226,6 +284,12 @@ describe( 'report', () => {
 
 	test( 'says so when nothing conflicts', () =>
 		assert.match( report( { 'a.yml': 'update' } ), /No conflicts/ ) );
+
+	test( 'joins wrapped changelog lines, which GitHub would show as breaks', () =>
+		assert.match(
+			report( {}, [], '## v1.1.0\n\n- A wrapped\n  list item.\n- Next.' ),
+			/^- A wrapped list item\.\n- Next\.$/m
+		) );
 
 	test( 'points relative changelog links to the base at the target version', () =>
 		assert.match(

@@ -13,6 +13,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { unwrapMarkdown } from '../scripts/lib/upgrade-plan.mjs';
 
 /**
  * Returns the body of a `## <heading>` section of the changelog.
@@ -65,8 +66,9 @@ export function checkRelease( { tag, base, changelog } ) {
 	return {
 		prerelease,
 		title: prerelease ? `${ tag } Alpha` : tag,
-		// Links relative to the repository root would break on the release page.
-		notes: notes.replace(
+		// GitHub shows every line break, and links relative to the repository root
+		// would break on the release page.
+		notes: unwrapMarkdown( notes ).replace(
 			/\]\((?![a-z][a-z0-9+.-]*:|#|\/)([^)\s]+)\)/gi,
 			( _, path ) =>
 				`](https://github.com/${ base.repo }/blob/${ tag }/${ path })`

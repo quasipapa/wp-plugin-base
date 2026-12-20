@@ -6,25 +6,48 @@ scope: project
 
 <a id="build-001"></a>
 
-This guide turns a freshly generated project into your own plugin.
+This guide creates a plugin from a release of wp-plugin-base and turns it into
+your own.
 
-## 1. Generate and initialize
+## 1. Create the plugin
+
+The recommended way is the `create` command of the
+[agent skill](skills.md). It checks everything first, then fetches the newest
+release, initializes it, installs, formats, generates the translations,
+commits, and publishes the plugin as a private GitHub repository. Inside the
+installed skill:
+
+```text
+node scripts/create.mjs --name "My Plugin" --slug my-plugin --dry-run
+```
+
+`--dry-run` stops before the repository is created. The result is the same as
+that of the manual steps below.
+
+## 2. Create it by hand
 
 ```bash
-gh repo create my-plugin --template quasipapa/wp-plugin-base --public --clone
+git clone --quiet --depth 1 --branch <tag> https://github.com/quasipapa/wp-plugin-base.git my-plugin
 cd my-plugin
+rm -rf .git
 node scripts/init-template.mjs --name "My Plugin" --slug my-plugin \
   --author <you> --repo <you>/my-plugin
 npm ci
 npm run format         # wraps lines that long names make too long
 npm run i18n:generate  # needs Docker; writes the catalogs for your plugin
+git init --quiet -b main && git add -A
+git commit --quiet -m "Create My Plugin from wp-plugin-base <tag>"
+gh repo create <you>/my-plugin --private --source=. --remote=origin --push
 ```
+
+`<tag>` is the newest [release](https://github.com/quasipapa/wp-plugin-base/releases),
+for example `v0.2.0`.
 
 `init-template.mjs` replaces the `{{PLACEHOLDER}}` tokens (name, slug, text
 domain, namespace, prefix, author, repo, license), renames `plugin-main.php`
 to `<slug>.php`, gives the plugin its own README, `AGENTS.md` and changelog, and
-writes `template-meta/base-lock.json`. Commit the result, then start the
-development site with `npm run env:start`.
+writes `template-meta/base-lock.json`. Start the development site with
+`npm run env:start`.
 
 The slug consists of lowercase words joined by dashes and starts with a letter.
 The script stops before any change if a value is invalid. Text domain, PHP
@@ -35,7 +58,7 @@ characters.
 The values live in `plugin.config.json`; all scripts and workflows read them
 from there — never hardcode the slug in your own code.
 
-## 2. Replace the example block with your own
+## 3. Replace the example block with your own
 
 The template ships a minimal dynamic block (`{{SLUG}}/example` in
 `src/block.json`, rendered by `src/render.php`). Replace `src/`, the bootstrap
@@ -48,7 +71,7 @@ The template ships a minimal dynamic block (`{{SLUG}}/example` in
 
 All other files are yours.
 
-## 3. Requirements, docs, tests
+## 4. Requirements, docs, tests
 
 - Write your requirements with stable IDs in `docs/requirements/` and record
   decisions as ADRs in `docs/architecture/decisions/`.
@@ -58,7 +81,7 @@ All other files are yours.
   (jsdom project by default, Browser Mode for component tests), Playwright for
   WordPress E2E.
 
-## 4. Verify
+## 5. Verify
 
 ```bash
 npm run check        # source gate: docs, format, lints, unit tests, i18n, build

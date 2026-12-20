@@ -14,25 +14,42 @@ Generated projects keep only their plugin-specific code (bootstrap, blocks,
 classes, content); the shared machinery stays base-owned and is upgraded in a
 controlled way.
 
-## Use this template
+## Create a plugin
+
+The agent skill in `skills/wp-plugin-base/` creates a plugin from the newest
+release, commits it and publishes it as a private GitHub repository:
 
 ```bash
-gh repo create my-plugin --template quasipapa/wp-plugin-base --public --clone
+node skills/wp-plugin-base/scripts/create.mjs --name "My Plugin" --slug my-plugin --dry-run
+```
+
+`--dry-run` stops before the repository is created. The
+[skills guide](docs/using-the-base/skills.md) shows how to install the skill
+and lists its options.
+
+## Create it by hand
+
+```bash
+git clone --quiet --depth 1 --branch <tag> https://github.com/quasipapa/wp-plugin-base.git my-plugin
 cd my-plugin
+rm -rf .git
 node scripts/init-template.mjs --name "My Plugin" --slug my-plugin \
   --author <you> --repo <you>/my-plugin
 npm ci
 npm run format         # wraps lines that long names make too long
 npm run i18n:generate  # needs Docker; writes the catalogs for your plugin
+git init --quiet -b main && git add -A
+git commit --quiet -m "Create My Plugin from wp-plugin-base <tag>"
+gh repo create <you>/my-plugin --private --source=. --remote=origin --push
 ```
 
-The slug must start with a letter. Commit the result as the first change of your
-plugin.
+`<tag>` is the newest [release](https://github.com/quasipapa/wp-plugin-base/releases),
+for example `v0.2.0`. The slug must start with a letter.
 
 Then read [docs/using-the-base/build.md](docs/using-the-base/build.md) to build
 your plugin, [docs/using-the-base/upgrade.md](docs/using-the-base/upgrade.md)
 to absorb base updates and [docs/using-the-base/skills.md](docs/using-the-base/skills.md)
-for the agent skill (`quasipapa/wp-plugin-base-skill`).
+for the agent skill.
 
 For generic WordPress development knowledge (blocks, plugins, wp-env, Plugin
 Directory guidelines), use the upstream
@@ -51,6 +68,8 @@ template intentionally does not duplicate them.
   [owner of every file](template-docs/architecture.md#file-classes) and the base
   lock of the generated project.
 - `template-tests/` — tests of the raw template, removed by `init`.
+- `skills/wp-plugin-base/` — the agent skill (`create`, `audit`, `upgrade`),
+  removed by `init`.
 - `scripts/` — build, CI, documentation, i18n and delivery checks plus
   `init-template.mjs`.
 - `.github/workflows/` — CI gate, the plugin release (`release.yml`) and the

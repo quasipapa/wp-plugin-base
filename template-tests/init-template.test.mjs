@@ -312,14 +312,14 @@ describe( 'documented steps', { concurrency: true }, () => {
 		read( template, path )
 			.split( `\n## ${ heading }\n` )[ 1 ]
 			?.match( /```bash\n([\s\S]*?)```/ )?.[ 1 ];
-	const readme = steps( 'README.md', 'Use this template' );
+	const readme = steps( 'README.md', 'Create it by hand' );
 
 	test( 'are identical in the README and the build guide', () => {
 		assert.ok( readme );
 		assert.equal(
 			steps(
 				'docs/using-the-base/build.md',
-				'1. Generate and initialize'
+				'2. Create it by hand'
 			),
 			readme
 		);
@@ -336,6 +336,7 @@ describe( 'documented steps', { concurrency: true }, () => {
 			const commands = readme
 				.replaceAll( '\\\n', ' ' )
 				.replaceAll( '<you>', 'octocat' )
+				.replaceAll( '<tag>', 'v0.2.0' )
 				.replaceAll( 'my-plugin', slug )
 				.split( '\n' )
 				.map( ( line ) => line.replace( /\s+#.*/, '' ).trim() )
@@ -349,12 +350,13 @@ describe( 'documented steps', { concurrency: true }, () => {
 					);
 					continue;
 				}
-				// Needs GitHub or Docker.
-				if ( /^(?:gh|cd) |:generate$/.test( command ) ) continue;
+				// Needs GitHub, Docker or the clone.
+				if ( /^(?:gh|cd|git) |:generate$/.test( command ) ) continue;
 				await run( command );
 				executed.push( command.split( ' ' ).slice( 0, 3 ).join( ' ' ) );
 			}
 			assert.deepEqual( executed, [
+				'rm -rf .git',
 				'node scripts/init-template.mjs --name',
 				'npm run format',
 			] );

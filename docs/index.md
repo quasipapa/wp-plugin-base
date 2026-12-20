@@ -19,8 +19,8 @@ not in this project.
   replacing the example block, quality gate.
 - [Absorb base updates](using-the-base/upgrade.md) — audit and controlled
   upgrades via `template-meta/base-lock.json`.
-- [Use the agent skill](using-the-base/skills.md) — `create`, `audit`,
-  `upgrade` with `quasipapa/wp-plugin-base-skill`.
+- [Use the agent skill](using-the-base/skills.md) — `create`, `audit` and
+  `upgrade` with the skill of the base repository.
 
 ## Development
 

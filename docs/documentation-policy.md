@@ -69,9 +69,17 @@ skeleton.
 
 ## Single source
 
-Each rule, procedure, interface and decision has exactly one owning document,
-chosen by the document roles above. Other documents give at most a sentence of
-context and link to the owner. A change of the rule is then a one-place edit.
+Each rule, procedure, interface, decision and list of facts (versions,
+alerts, settings, paths) has exactly one owning document, chosen by the
+document roles above. Other documents give at most a sentence of context and
+link to the owner. A change is then a one-place edit.
+
+Before you write such content, search the repository for its key terms, such
+as a package name, an advisory ID or a setting. If an owner exists, change the
+owner and link to it.
+
+When you move content to a new owner, the same change replaces every old copy
+with a link. The new owner and the old copy never ship side by side.
 
 Executable configuration, such as workflows, scripts and configuration files,
 is authoritative for what runs. Its owning document describes the contract.
@@ -86,9 +94,8 @@ These are not duplicates:
 - The pull request template is the executable form of the pull request
   questions under [change workflow and ownership](#change-workflow-and-ownership).
 
-When a change would restate a rule that another document owns, link to the
-owner instead. When you find a duplicate, consolidate it into the owning
-document, replace the copies with links and leave dated records unchanged.
+When you find a duplicate, consolidate it into the owning document, replace
+the copies with links and leave dated records unchanged.
 
 ## Stable identifiers
 
@@ -186,8 +193,9 @@ Every pull request answers:
 - Is an architectural decision added or superseded?
 - Does the change affect an idea, roadmap outcome or target release?
 - Do setup, tests, operations or user guidance change?
-- Does the change restate a rule that another document owns? If so, link to the
-  owner instead ([single source](#single-source)).
+- Does the change restate a rule or list that another document owns, or leave
+  an old copy behind? If so, link to the owner instead
+  ([single source](#single-source)).
 - If no documentation changes are needed, why not?
 
 Documentation changes ship with the code or workflow change they describe. A

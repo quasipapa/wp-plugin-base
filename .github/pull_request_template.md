@@ -24,8 +24,9 @@ Closes #
 - [ ] Ideas, roadmap outcomes, issues, milestones and releases are linked where
       their relationship changed.
 - [ ] Setup, tests, operations and user guidance are unchanged or updated.
-- [ ] No rule owned by another document is restated; links point to the owning
-      document (single source in `docs/documentation-policy.md`).
+- [ ] No rule or list owned by another document is restated, and no old copy
+      is left behind; links point to the owning document (single source in
+      `docs/documentation-policy.md`).
 - [ ] If no documentation changed, the reason is recorded below.
 
 <!-- Related IDs and documentation rationale: -->

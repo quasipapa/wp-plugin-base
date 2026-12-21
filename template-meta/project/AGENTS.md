@@ -17,7 +17,9 @@ documentation. Target platform: WordPress ≥ 6.6, PHP ≥ 8.0.
 ## Binding guidelines (read first)
 
 1. [Documentation policy](docs/documentation-policy.md) — applies to every
-   change, including agent-made ones.
+   change, including agent-made ones. Each fact has one owning document
+   ([single source](docs/documentation-policy.md#single-source)): link to it
+   instead of copying it.
 2. [SECURITY.md](SECURITY.md) — report vulnerabilities privately, never as
    public issues.
 3. [PR template](.github/pull_request_template.md) — answer the

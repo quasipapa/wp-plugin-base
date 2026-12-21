@@ -25,6 +25,13 @@ to `template-docs/`; docs inherited by derived plugins go to `docs/`. Project
 files must not link to `template-docs/` (missing after init) — use inline code
 or a GitHub URL.
 
+The [single source](docs/documentation-policy.md#single-source) rule spans both
+scopes: each fact has one owner in either `template-docs/` or `docs/`. When
+plugins need something `template-docs/` holds, move it to `docs/` and, in the
+same change, replace the `template-docs/` copy with a link (base files may link
+to `docs/`). Example: the known Dependabot alerts live only in
+`docs/using-the-base/known-alerts.md`.
+
 `npm run check:docs` enforces the scope markers.
 
 ## File ownership

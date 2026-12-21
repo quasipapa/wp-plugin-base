@@ -24,8 +24,11 @@ for dir in $PACKAGE_DIRS; do
 done
 
 # `wp plugin check` exits 0 even when it reports errors, so the gate reads its
-# output: it passes only on the success line, and every error or warning fails
-# it. Codes that do not apply to plugins built on wp-plugin-base are ignored:
+# output: it passes on the success line or on a result table without rows, and
+# every error or warning fails it. The table stays empty when all findings
+# carry ignored codes, because Plugin Check drops them after it decided against
+# the success line. Codes that do not apply to plugins built on wp-plugin-base
+# are ignored:
 # - block_api_version_too_low: the example block declares API version 2;
 #   version 3 changes how the editor renders blocks and is each plugin's
 #   decision.
@@ -51,7 +54,12 @@ if [ "$status" -ne 0 ]; then
 	printf '%s\n' "Plugin Check did not run (exit $status)." >&2
 	exit 1
 fi
-if ! grep -q 'Success: Checks complete. No errors found.' "$output"; then
-	printf '%s\n' "Plugin Check reported errors or warnings; both fail the gate. Fix them; a code that does not apply needs the maintainer's decision and a reason in scripts/plugin-check.sh." >&2
+tab=$(printf '\t')
+if grep -q 'Success: Checks complete. No errors found.' "$output"; then
+	exit 0
+fi
+if ! grep -q "^line${tab}column${tab}type${tab}code${tab}" "$output" ||
+	grep -Eq "^[0-9]+${tab}[0-9]+${tab}" "$output"; then
+	printf '%s\n' "Plugin Check reported errors or warnings, or no result; both fail the gate. Fix them; a code that does not apply needs the maintainer's decision and a reason in scripts/plugin-check.sh." >&2
 	exit 1
 fi

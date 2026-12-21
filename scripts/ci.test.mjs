@@ -532,13 +532,17 @@ test( 'Plugin Check fails the gate on every error and warning', ( t ) => {
 				STUB_STATUS: String( status ),
 			},
 		} );
+	const header = 'line\\tcolumn\\ttype\\tcode\\tmessage\\tdocs\\n';
 	const table = ( type ) =>
-		`line\\tcolumn\\ttype\\tcode\\tmessage\\tdocs\\n12\\t1\\t${ type }\\tsome_code\\tA finding.\\t\\n`;
+		`${ header }12\\t1\\t${ type }\\tsome_code\\tA finding.\\t\\n`;
 
 	assert.equal(
 		run( 'Success: Checks complete. No errors found.\\n' ).status,
 		0
 	);
+	// Plugin Check drops ignored codes after it decided against the success
+	// line, so a run whose findings are all ignored prints an empty table.
+	assert.equal( run( header ).status, 0 );
 	for ( const [ label, output, status ] of [
 		[ 'an error', table( 'ERROR' ) ],
 		[ 'a warning', table( 'WARNING' ) ],

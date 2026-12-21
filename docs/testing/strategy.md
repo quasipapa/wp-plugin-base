@@ -20,8 +20,9 @@ Cheapest reliable layer per risk:
 
 `npm run test:plugin-check` checks the files that go into the ZIP. Every error
 and every warning fails the gate. Plugin Check itself exits successfully even
-when it reports errors, so `scripts/plugin-check.sh` passes only when the
-output contains its success line. Codes that do not apply to plugins built on
+when it reports errors, so `scripts/plugin-check.sh` reads its output: it
+passes on the success line or on a result table without rows, which Plugin
+Check prints when all findings carry ignored codes. Codes that do not apply to plugins built on
 wp-plugin-base are ignored there, each with its reason. Plugin Check's own
 notice that translations were loaded too early is no finding and does not
 fail the gate.

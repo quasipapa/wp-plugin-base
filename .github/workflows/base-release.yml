@@ -51,6 +51,8 @@ jobs:
               run: npm run init:example
             - name: Run complete quality gate and WordPress smoke tests
               run: npm run test:local
+            - name: Run E2E against the declared WordPress and PHP minimum
+              run: npm run test:minimum
             - name: Verify the example plugin's versions agree
               run: npm run check:versions
             - name: Build and verify the example plugin's release ZIP

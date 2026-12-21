@@ -85,7 +85,10 @@ must work with every release from v0.2.0 on.
 1. Check without writing: `git`, `npm`, a running Docker, the git identity, the
    `gh` login (not for `--dry-run`), the tag (newest release by version order
    if none is given, at least v0.2.0, present in the base), that the repository
-   (not for `--dry-run`) and the target directory do not exist.
+   (not for `--dry-run`) and the target directory do not exist, that the parent
+   is a writable directory, and that it lies in no Git work tree (unless
+   `--nested`). `gh auth status` calls a token invalid when GitHub cannot be
+   reached; its `Error:` line tells a network error from a missing login.
 2. Clone the tag into a temporary directory next to the target, remove `.git`,
    check `engines` (only the form `>=X.Y.Z`) and run **the `init-template.mjs`
    of that tag**. It rejects invalid values.
@@ -96,6 +99,13 @@ must work with every release from v0.2.0 on.
    have no `composer.lock`; the commit then includes the one that Composer
    resolved. A failure keeps the directory and lists the remaining steps.
 5. `gh repo create --source --push`, unless `--dry-run`.
+
+Every command runs asynchronously, so a handler receives SIGINT and SIGTERM. It
+passes the signal to the running command and waits for it to end. Then the
+`finally` of step 2 removes the temporary directory, a failure in step 4 keeps
+the directory as above, and create exits with 128 plus the signal number.
+Without the handler, Node.js would exit at once and leave the temporary
+directory and the running command behind.
 
 `template-tests/create.test.mjs` runs it against a local base with stubs for
 `gh`, `npm` and `docker`.

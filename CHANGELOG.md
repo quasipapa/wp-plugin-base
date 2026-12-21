@@ -49,6 +49,17 @@ scope: base
 
 ### Fixed
 
+- The skill's `create` (from #20 S3):
+  - Ctrl+C or SIGTERM during the clone or `init` removes the temporary
+    `.wppb-create-*` directory and stops the running command; create exits
+    with 130 or 143. Before, both stayed behind.
+  - A `--dir` below a file or in a directory without write access stops with a
+    message instead of a stack trace.
+  - If `gh auth status` cannot reach GitHub, the message says so and shows the
+    error from `gh`. Before, every failure was reported as "gh is not logged
+    in".
+  - create stops if the target lies inside another Git work tree, for example
+    when it runs in a clone of the base. The new option `--nested` allows it.
 - New plugins' `readme.txt` no longer has the tag `wordpress`, which the plugin
   directory ignores and Plugin Check reports.
 - In new plugins' `AGENTS.md`, "nonces and capability checks" no longer breaks

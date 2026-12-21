@@ -97,7 +97,10 @@ version. Never move, delete or reuse a tag; plugins may already reference it.
    `CHANGELOG.md` has a section for the tag, and that `## Unreleased` has no
    entries;
 2. runs the tests of the raw template;
-3. initializes the example plugin and runs `npm run test:local`;
+3. initializes the example plugin and runs `npm run test:local`, then the
+   minimum lane `npm run test:minimum`, as `release.yml` does for plugins. CI
+   on `main` runs the minimum lane too, but only the release run checks the
+   tagged commit itself;
 4. builds and checks the ZIP of the example plugin;
 5. publishes the release with the changelog section as notes, only for a pushed
    tag. Wrapped lines are joined, because GitHub shows every line break in

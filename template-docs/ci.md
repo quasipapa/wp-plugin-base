@@ -70,7 +70,10 @@ change the steps.
 The base has two release workflows; [releases](releases.md#workflows) describes
 both:
 
-- `base-release.yml` publishes the base. It is base-only.
+- `base-release.yml` publishes the base. It is base-only. Like `release.yml`,
+  it runs `npm run test:minimum` after `npm run test:local`;
+  `template-tests/release.test.mjs` checks both workflows, because
+  `scripts/ci.test.mjs` runs in plugins, which have no `base-release.yml`.
 - `release.yml` publishes plugins. In the base it skips tag pushes and only runs
   when dispatched, as a dry run of the example plugin.
 

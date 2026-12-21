@@ -137,6 +137,25 @@ describe( 'base release', () => {
 		);
 	} );
 
+	// scripts/ci.test.mjs checks release.yml too, but it runs in plugins, which
+	// have no base-release.yml.
+	test( 'runs the minimum lane right after test:local, as release.yml does', () => {
+		for ( const workflow of [ 'base-release.yml', 'release.yml' ] ) {
+			const commands = [
+				...read( template, `.github/workflows/${ workflow }` ).matchAll(
+					/^ {14}run: (.+)$/gm
+				),
+			].map( ( match ) => match[ 1 ] );
+			const local = commands.indexOf( 'npm run test:local' );
+			assert.notEqual( local, -1, `${ workflow } runs test:local` );
+			assert.equal(
+				commands[ local + 1 ],
+				'npm run test:minimum',
+				`${ workflow } runs test:minimum after test:local`
+			);
+		}
+	} );
+
 	test( 'init removes the base release workflow and its script', ( t ) => {
 		const root = copyTemplate( t );
 		assert.equal( init( root ).status, 0 );

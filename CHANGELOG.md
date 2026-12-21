@@ -16,6 +16,9 @@ scope: base
 
 ### Changed
 
+- The base release (`base-release.yml`) also runs the minimum lane,
+  `npm run test:minimum`, as the plugin release does. Before, only CI on `main`
+  ran it before a tag.
 - When declared versions disagree, `npm run check:docs` names both files and
   both values, for example
   `readme.txt (Tested up to): 6.6, but .wp-env.test.json (core): 7.2`. Before,

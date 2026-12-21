@@ -57,17 +57,13 @@ onto the base; that is a separate issue after WP7.
 
 ## Remaining alerts
 
-State of 2026-12-20. Of 19 open alerts, the toolchain update in the `Unreleased`
-changelog section fixes 15. The other four have no fix within the version ranges
-of the packages that bring them in. They concern development tools only, are not
-part of any plugin ZIP, and the vulnerable function is never called.
+Alerts without a fix within the version ranges of the packages that bring them
+in are listed in [Known alerts](../docs/using-the-base/known-alerts.md), with
+path, reason, "revisit when" condition and the recommended dismissal. The file
+is managed, because every plugin starts with the same alerts. It is the only
+list: change rows there, not here.
 
-| Alert | Package | Brought in by | Why it does not apply | Revisit when |
-| --- | --- | --- | --- | --- |
-| 14, 23 | `minimatch` 9.0.9 | `@wordpress/env` → `rimraf` 5 → `glob` 10 | `@wordpress/env` never uses the `glob` option of `rimraf` | `@wordpress/env` uses a `rimraf` with a patched `glob` |
-| 25 | `glob` 10.5.0 | `@wordpress/env` → `rimraf` 5 | as above | as above |
-| 25 | `glob` 7.2.3 | `@wordpress/scripts` → `npm-packlist` 3 | called without the vulnerable `ignore` option, and only by `wp-scripts plugin-zip`, which the base does not use | `npm-packlist` drops `glob` 7, or the base uses `plugin-zip` |
-| 29 | `css-what` 6.2.2 | `@wordpress/scripts` → `cssnano` → `svgo` | `svgo` only parses selectors and never calls `stringify()` | `cssnano` brings `css-what` 8.1.0 or later |
-
-Dismissing an alert on GitHub is a maintainer decision. Use the reason
-"vulnerable code is not actually used" and link to this table.
+In the base these are alerts 14 and 23 (`minimatch`) and 29 (`css-what`),
+dismissed as "vulnerable code is not actually used". Alert 25 (`glob` 10.5.0
+and 7.2.3, GHSA-c6wh-w8c3-cv3g) was withdrawn on 2026-12-21, after the advisory
+was narrowed to `glob` 14.0.0 up to 14.0.5.

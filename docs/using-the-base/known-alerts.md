@@ -20,8 +20,6 @@ your own dependencies elsewhere. General dependency handling is described in
 | Advisory | Package | Brought in by | Why it does not apply | Revisit when |
 | --- | --- | --- | --- | --- |
 | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | `minimatch` 9.0.9 | `@wordpress/env` → `rimraf` 5 → `glob` 10 | `@wordpress/env` calls `rimraf` without its `glob` option, so `glob` and `minimatch` never run | `@wordpress/env` uses a `rimraf` with a patched `glob` |
-| GHSA-c6wh-w8c3-cv3g | `glob` 10.5.0 | `@wordpress/env` → `rimraf` 5 | as above | as above |
-| GHSA-c6wh-w8c3-cv3g | `glob` 7.2.3 | `@wordpress/scripts` → `npm-packlist` 3 | called without the vulnerable `ignore` option, and only by `wp-scripts plugin-zip`; plugins build their ZIP with `scripts/build-zip.sh` | `npm-packlist` drops `glob` 7, or the plugin uses `plugin-zip` |
 | GHSA-4x64-245j-54h4 | `css-what` 6.2.2 | `@wordpress/scripts` → `cssnano` → `postcss-svgo` → `svgo` 3, and `@wordpress/scripts` → `@svgr/webpack` → `@svgr/plugin-svgo` → `svgo` 3 | `svgo` and `css-select` call only `parse()` and `isTraversal()` of `css-what`, never `stringify()` | `svgo` brings `css-what` 8.1.0 or later |
 
 GitHub's preset rule for development dependencies dismissed three more

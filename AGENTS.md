@@ -55,6 +55,10 @@ must keep working with every release from v0.2.0 on.
   `release.yml` is the plugins' workflow; here it only runs dry runs.
 - Derived projects upgrade via `scripts/base-upgrade.mjs`; never edit their
   managed files from here.
+- The base is tested end to end in the plugin
+  [quasipapa/wppb-acceptance](https://github.com/quasipapa/wppb-acceptance):
+  create, release, upgrade. See
+  [test plugin](template-docs/README.md#test-plugin).
 - Generic WordPress knowledge is not duplicated here — see
   [WordPress/agent-skills](https://github.com/WordPress/agent-skills).
 

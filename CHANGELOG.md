@@ -11,6 +11,8 @@ scope: base
 - The record of the end-to-end acceptance test
   (`template-docs/audits/wppb-acceptance-2026-12-21.md`) covers the second
   upgrade of the test plugin, from v0.3.0 to v0.4.0.
+- The base documentation names the test plugin `quasipapa/wppb-acceptance`, in
+  which the base is tested end to end (`template-docs/README.md`).
 
 ## v0.4.0
 

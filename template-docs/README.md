@@ -20,10 +20,23 @@ always-current copy lives in this repository.
   sync with `youtube-player`.
 - [Audits](audits/) — dated records, such as the
   [sync of 2026-12-20](audits/youtube-player-sync-2026-12-20.md).
+- [Test plugin](#test-plugin) — the plugin in which the base is tried out.
 - The using-the-base guides (`build`, `upgrade`, `skills`) are the exception:
   their authoritative copies live in [`docs/using-the-base/`](../docs/using-the-base)
   because derived projects inherit them as _managed_ files — they are part of
   the project-scope documentation and are refreshed by base upgrades.
+
+## Test plugin
+
+[quasipapa/wppb-acceptance](https://github.com/quasipapa/wppb-acceptance) is a
+real plugin created from the base. It is where the base is tested as a plugin
+uses it: `create`, a plugin release and the upgrades to new base releases,
+following only the documentation. Its `.github/workflows/ci.yml` carries a
+local change on purpose, so every upgrade also covers a changed managed file.
+
+The template tests simulate this life cycle locally; the test plugin runs it
+against GitHub, CI and a real WordPress. Record each run in [audits](audits/),
+as in the [acceptance of 2026-12-21](audits/wppb-acceptance-2026-12-21.md).
 
 ## Scope convention
 

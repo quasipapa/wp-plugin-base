@@ -78,7 +78,8 @@ on.
    ```
 
 5. **Check** that `gh release view vX.Y.Z` shows the release, and that
-   `node scripts/base-audit.mjs` in a plugin with an older base reports
+   `node scripts/base-audit.mjs` in a plugin with an older base, such as the
+   [test plugin](README.md#test-plugin) `quasipapa/wppb-acceptance`, reports
    `Upgrade available`.
 
 The next pull request adds a new `## Unreleased` heading.

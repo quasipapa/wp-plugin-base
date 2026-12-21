@@ -31,7 +31,7 @@
 		"namespace": {
 			"type": "string",
 			"pattern": "^[A-Z][A-Z0-9_]{2,}$",
-			"description": "Prefix of PHP constants, e.g. YTPP. WPCS requires three characters."
+			"description": "Prefix of PHP constants: the PHP prefix in upper case, e.g. YTPP, so that Plugin Check detects one prefix. WPCS requires three characters."
 		},
 		"prefix": {
 			"type": "string",

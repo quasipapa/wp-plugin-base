@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
 	mkdtempSync,
@@ -497,4 +497,57 @@ test( 'Package checks reject corruption, unexpected content and missing required
 		build( files.filter( ( name ) => name !== missing ) );
 		assert.throws( () => checkPackage( zip ), /Missing package entry/ );
 	}
+} );
+
+test( 'Plugin Check fails the gate on every error and warning', ( t ) => {
+	// `wp plugin check` exits 0 even when it reports errors, so the script
+	// must read the output. A stub wp-env prints canned Plugin Check output.
+	const root = mkdtempSync( join( tmpdir(), 'wppb-plugin-check-' ) );
+	t.after( () => rmSync( root, { recursive: true, force: true } ) );
+	for ( const path of [
+		'plugin.config.json',
+		'scripts/plugin-check.sh',
+		'scripts/wp-env.sh',
+		'scripts/lib/config.mjs',
+		'scripts/lib/print-config.mjs',
+	] ) {
+		mkdirSync( dirname( join( root, path ) ), { recursive: true } );
+		writeFileSync( join( root, path ), readFileSync( path ) );
+	}
+	for ( const path of cfg.packageFiles )
+		writeFileSync( join( root, path ), 'fixture' );
+	mkdirSync( join( root, 'node_modules/.bin' ), { recursive: true } );
+	writeFileSync(
+		join( root, 'node_modules/.bin/wp-env' ),
+		'#!/bin/sh\nprintf "%b" "$STUB_OUTPUT"\nexit "${STUB_STATUS:-0}"\n',
+		{ mode: 0o755 }
+	);
+	const run = ( output, status = 0 ) =>
+		spawnSync( 'sh', [ 'scripts/plugin-check.sh' ], {
+			cwd: root,
+			encoding: 'utf8',
+			env: {
+				...process.env,
+				STUB_OUTPUT: output,
+				STUB_STATUS: String( status ),
+			},
+		} );
+	const table = ( type ) =>
+		`line\\tcolumn\\ttype\\tcode\\tmessage\\tdocs\\n12\\t1\\t${ type }\\tsome_code\\tA finding.\\t\\n`;
+
+	assert.equal(
+		run( 'Success: Checks complete. No errors found.\\n' ).status,
+		0
+	);
+	for ( const [ label, output, status ] of [
+		[ 'an error', table( 'ERROR' ) ],
+		[ 'a warning', table( 'WARNING' ) ],
+		[ 'no result', '' ],
+		[ 'a failed run', 'Error: no plugin\\n', 1 ],
+	] ) {
+		const result = run( output, status );
+		assert.equal( result.status, 1, `${ label }: ${ result.stderr }` );
+		assert.match( result.stderr, /Plugin Check/, label );
+	}
+	assert.match( run( table( 'WARNING' ) ).stdout, /some_code/ );
 } );

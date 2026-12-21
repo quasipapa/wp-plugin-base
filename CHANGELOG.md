@@ -14,23 +14,22 @@ scope: base
 - The base documentation names the test plugin `quasipapa/wppb-acceptance`, in
   which the base is tested end to end (`template-docs/README.md`).
 - `docs/using-the-base/known-alerts.md` (managed) lists the known Dependabot
-  alerts that the base cannot fix (`minimatch`, `glob`, `css-what` in
-  development tools), with the reason, the "revisit when" condition and the
+  alerts that the base cannot fix (`minimatch` and `css-what` in development
+  tools), with the reason, the "revisit when" condition and the
   recommended dismissal. Every new plugin repository starts with these alerts
   open. The skill's `create` points to the list in its final report.
 
 ### Fixed
 
-- `template-docs/maintenance.md` names both paths that bring in `css-what`
-  6.2.2 (`cssnano` and `@svgr/webpack`, both through `svgo` 3). The alert is
-  revisited when `svgo` brings `css-what` 8.1.0 or later, not `cssnano`.
+- `template-docs/maintenance.md` no longer keeps its own table of the remaining
+  alerts, which named only `cssnano` as the path of `css-what` and differed
+  from `docs/using-the-base/known-alerts.md`. It points to that file instead.
 
 ### Migration for derived plugins
 
-- Plugins with open alerts for GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4,
-  GHSA-c6wh-w8c3-cv3g or GHSA-4x64-245j-54h4 can dismiss them after the
-  upgrade as described in `docs/using-the-base/known-alerts.md`. This is
-  optional.
+- Plugins with open alerts for GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 or
+  GHSA-4x64-245j-54h4 can dismiss them after the upgrade as described in
+  `docs/using-the-base/known-alerts.md`. This is optional.
 
 ## v0.4.0
 

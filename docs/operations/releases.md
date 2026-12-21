@@ -35,8 +35,10 @@ required entries and that no development files are included.
 
 ## Publish
 
-1. Raise the version in all five places and describe the changes in
-   `CHANGELOG.md`. Merge this through a pull request.
+1. Run `node scripts/base-audit.mjs` and decide whether to absorb a newer base
+   release first. Raise the version in all five places, run
+   `npm run i18n:generate` (the translation template names the version) and
+   describe the changes in `CHANGELOG.md`. Merge this through a pull request.
 2. Run the release workflow as a dry run on the branch or on `main`. It runs
    every check of the release, but does not publish:
 

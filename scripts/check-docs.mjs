@@ -222,19 +222,22 @@ function matrixValue( label ) {
 	)?.[ 1 ];
 }
 
-function checkVersion( label, expected, references ) {
+// Compares the version matrix row `label` and each reference with the value
+// of `source`. A message names both places and does not say which one is
+// right: after a base upgrade the plugin's own files are usually the stale ones.
+function checkVersion( label, source, expected, references ) {
+	const disagrees = ( name, value ) =>
+		`${ name }: ${ value ?? 'no value' }, but ${ source }: ${
+			expected ?? 'no value'
+		}`;
 	const documented = matrixValue( label );
 	if ( documented !== expected ) {
 		errors.push(
-			`Version matrix ${ label }: expected ${ expected }, found ${ documented ?? 'no value' }`
+			disagrees( `docs/development/versions.md, ${ label }`, documented )
 		);
 	}
 	for ( const [ name, value ] of references ) {
-		if ( value !== expected ) {
-			errors.push(
-				`${ name }: expected ${ expected }, found ${ value ?? 'no value' }`
-			);
-		}
+		if ( value !== expected ) errors.push( disagrees( name, value ) );
 	}
 }
 
@@ -294,13 +297,13 @@ const wordpressMinimum = capture(
 );
 const wordpressChecks = [
 	[
-		'readme.txt WordPress minimum',
+		'readme.txt (Requires at least)',
 		capture( pluginReadme, /Requires at least:\s*(\S+)/ ),
 	],
 ];
 if ( qualityRequirements ) {
 	wordpressChecks.push( [
-		'NFR WordPress minimum',
+		'docs/requirements/quality.md (NFR-001)',
 		capture(
 			qualityRequirements,
 			/minimum platform is WordPress ([\d.]+)/
@@ -309,12 +312,13 @@ if ( qualityRequirements ) {
 }
 if ( platformDecision ) {
 	wordpressChecks.push( [
-		'Platform ADR WordPress minimum',
+		'platform ADR 0002',
 		capture( platformDecision, /Require WordPress ([\d.]+)/ ),
 	] );
 }
 checkVersion(
 	'Supported WordPress minimum',
+	'the plugin header (Requires at least)',
 	wordpressMinimum,
 	wordpressChecks
 );
@@ -322,24 +326,24 @@ checkVersion(
 const phpMinimum = minimum( composerJson.require.php );
 const phpChecks = [
 	[
-		'composer.json PHP platform',
+		'composer.json (config.platform.php)',
 		minimum( composerJson.config.platform.php )
 			.split( '.' )
 			.slice( 0, 2 )
 			.join( '.' ),
 	],
 	[
-		'plugin header PHP minimum',
+		'the plugin header (Requires PHP)',
 		capture( pluginHeader, /Requires PHP:\s*([^\s*]+)/ ),
 	],
 	[
-		'readme.txt PHP minimum',
+		'readme.txt (Requires PHP)',
 		capture( pluginReadme, /Requires PHP:\s*(\S+)/ ),
 	],
 ];
 if ( qualityRequirements ) {
 	phpChecks.push( [
-		'NFR PHP minimum',
+		'docs/requirements/quality.md (NFR-001)',
 		capture(
 			qualityRequirements,
 			/minimum platform is WordPress [\d.]+ and PHP (\d+\.\d+)/
@@ -348,33 +352,51 @@ if ( qualityRequirements ) {
 }
 if ( platformDecision ) {
 	phpChecks.push( [
-		'Platform ADR PHP minimum',
+		'platform ADR 0002',
 		capture( platformDecision, /Require PHP ([\d.]+)/ ),
 	] );
 }
-checkVersion( 'Supported PHP minimum', phpMinimum, phpChecks );
+checkVersion(
+	'Supported PHP minimum',
+	'composer.json (require.php)',
+	phpMinimum,
+	phpChecks
+);
 
 const nodeMinimum = minimum( packageJson.engines.node );
-checkVersion( 'Node.js minimum and CI selection', nodeMinimum, [
+checkVersion(
+	'Node.js minimum and CI selection',
+	'package.json (engines.node)',
+	nodeMinimum,
 	[
-		'CI Node.js version',
-		capture( ciWorkflow, /NODE_VERSION:\s*'([^']+)'/ ),
-	],
-	[
-		'Release Node.js version',
-		capture( releaseWorkflow, /NODE_VERSION:\s*'([^']+)'/ ),
-	],
-	...( baseReleaseWorkflow
-		? [
-				[
-					'Base release Node.js version',
-					capture( baseReleaseWorkflow, /NODE_VERSION:\s*'([^']+)'/ ),
-				],
-			]
-		: [] ),
-] );
+		[
+			'.github/workflows/ci.yml (NODE_VERSION)',
+			capture( ciWorkflow, /NODE_VERSION:\s*'([^']+)'/ ),
+		],
+		[
+			'.github/workflows/release.yml (NODE_VERSION)',
+			capture( releaseWorkflow, /NODE_VERSION:\s*'([^']+)'/ ),
+		],
+		...( baseReleaseWorkflow
+			? [
+					[
+						'.github/workflows/base-release.yml (NODE_VERSION)',
+						capture(
+							baseReleaseWorkflow,
+							/NODE_VERSION:\s*'([^']+)'/
+						),
+					],
+				]
+			: [] ),
+	]
+);
 
-checkVersion( 'npm minimum', minimum( packageJson.engines.npm ), [] );
+checkVersion(
+	'npm minimum',
+	'package.json (engines.npm)',
+	minimum( packageJson.engines.npm ),
+	[]
+);
 
 const composerVersion = capture(
 	composerScript,
@@ -391,49 +413,78 @@ const composerFixtureReferences = [
 				/composer:([\d.]+)/g
 			),
 		].map( ( match, index ) => [
-			`${ path } Composer reference ${ index + 1 }`,
+			`${ path }, Composer reference ${ index + 1 }`,
 			match[ 1 ],
 		] )
 	);
-checkVersion( 'Composer', composerVersion, [
-	[ 'CI Composer version', capture( ciWorkflow, /tools:\s*composer:(\S+)/ ) ],
-	...composerFixtureReferences,
-] );
+checkVersion(
+	'Composer',
+	'scripts/composer.sh (COMPOSER_IMAGE)',
+	composerVersion,
+	[
+		[
+			'.github/workflows/ci.yml (tools)',
+			capture( ciWorkflow, /tools:\s*composer:(\S+)/ ),
+		],
+		...composerFixtureReferences,
+	]
+);
 
 checkVersion(
 	'WP-CLI for translation catalogs',
+	'scripts/i18n.sh (WP_CLI_IMAGE)',
 	capture( i18nScript, /WP_CLI_IMAGE='wordpress:cli-([\d.]+)-php/ ),
 	[]
 );
 
-checkVersion( 'Daily PHP', wpEnv.phpVersion, [] );
+checkVersion( 'Daily PHP', '.wp-env.json (phpVersion)', wpEnv.phpVersion, [] );
 // The complete gate must test the release that readme.txt declares as tested.
 checkVersion(
 	'Integration WordPress',
+	'.wp-env.test.json (core)',
 	capture( wpEnvTest.core, /#([\d.]+)-branch$/ ),
 	[
 		[
-			'readme.txt Tested up to',
+			'readme.txt (Tested up to)',
 			capture( pluginReadme, /Tested up to:\s*([\d.]+)/ ),
 		],
 	]
 );
-checkVersion( 'Integration PHP', wpEnvTest.phpVersion, [] );
+checkVersion(
+	'Integration PHP',
+	'.wp-env.test.json (phpVersion)',
+	wpEnvTest.phpVersion,
+	[]
+);
 // The minimum lane must run exactly the declared platform minimums.
 checkVersion(
 	'Minimum integration WordPress',
-	capture( wpEnvMinimum.core, /#([\d.]+)-branch$/ ),
-	[ [ 'Supported WordPress minimum', wordpressMinimum ] ]
+	'the plugin header (Requires at least)',
+	wordpressMinimum,
+	[
+		[
+			'.wp-env.minimum.json (core)',
+			capture( wpEnvMinimum.core, /#([\d.]+)-branch$/ ),
+		],
+	]
 );
-checkVersion( 'Minimum integration PHP', wpEnvMinimum.phpVersion, [
-	[ 'Supported PHP minimum', phpMinimum ],
-] );
+checkVersion(
+	'Minimum integration PHP',
+	'composer.json (require.php)',
+	phpMinimum,
+	[ [ '.wp-env.minimum.json (phpVersion)', wpEnvMinimum.phpVersion ] ]
+);
 
 const phpMatrix = capture( ciWorkflow, /php:\s*\[([^\]]+)\]/ )
 	?.match( /['"]([^'"]+)['"]/g )
 	?.map( ( value ) => value.slice( 1, -1 ) )
 	.join( ', ' );
-checkVersion( 'CI PHP matrix', phpMatrix, [] );
+checkVersion(
+	'CI PHP matrix',
+	'.github/workflows/ci.yml (php)',
+	phpMatrix,
+	[]
+);
 
 const ciRunners = [
 	...ciWorkflow.matchAll( /^\s*runs-on:\s*(\S+)/gm ),
@@ -443,9 +494,10 @@ const ciRunners = [
 const githubRunner = ciRunners[ 0 ];
 checkVersion(
 	'GitHub runner',
+	'the first runs-on of .github/workflows/ci.yml',
 	githubRunner,
 	ciRunners.map( ( runner, index ) => [
-		`Workflow runner ${ index + 1 }`,
+		`workflow runner ${ index + 1 }`,
 		runner,
 	] )
 );

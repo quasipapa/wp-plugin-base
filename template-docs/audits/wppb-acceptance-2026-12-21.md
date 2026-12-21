@@ -1,0 +1,70 @@
+---
+scope: base
+---
+
+# End-to-end acceptance, 2026-12-21
+
+WP7 of [#6](https://github.com/quasipapa/wp-plugin-base/issues/6): a real plugin
+created from v0.2.0, released, and upgraded to v0.3.0 through a pull request,
+following only the documentation. Carried out on 2026-12-20 and 2026-12-21.
+
+Test plugin: [quasipapa/wppb-acceptance](https://github.com/quasipapa/wppb-acceptance),
+public, slug `wppb-acceptance`. The maintainer chose name and visibility and
+had the agent run the documented commands.
+
+## Steps
+
+| Step | Documentation | Result |
+| --- | --- | --- |
+| Install the skill of v0.3.0 | `docs/using-the-base/skills.md` | Copied `skills/wp-plugin-base` from a clone of the tag; see finding 9 |
+| `create --base v0.2.0 --public`, dry run first | `SKILL.md` | Repository created with one commit; first CI run green |
+| Small feature | plugin's `AGENTS.md` | [#1](https://github.com/quasipapa/wppb-acceptance/pull/1): text and background colors (FR-002) |
+| Change a managed file | — | [#2](https://github.com/quasipapa/wppb-acceptance/pull/2): weekly `schedule` in `.github/workflows/ci.yml` |
+| Plugin release v0.2.0 | `docs/operations/releases.md` | [#3](https://github.com/quasipapa/wppb-acceptance/pull/3), dry run, tag; [v0.2.0 Alpha](https://github.com/quasipapa/wppb-acceptance/releases/tag/v0.2.0) published as pre-release with ZIP and checksum; findings 1 and 2 |
+| Audit | `docs/using-the-base/upgrade.md` | `Upgrade available: v0.2.0 -> v0.3.0`; `.github/workflows/ci.yml` listed as conflict |
+| Upgrade to v0.3.0 | `docs/using-the-base/upgrade.md` | [#4](https://github.com/quasipapa/wppb-acceptance/pull/4): conflict reported, local change kept, checkout unchanged |
+| Review the upgrade | `upgrade.md`, migration notes of v0.3.0 | First CI run red in `check:docs`, as the notes predict. After the conflict and the notes: CI gate green, including **WordPress minimum integration**; findings 3 to 6 |
+| Protect `main` | `docs/operations/ci.md` | The commands worked as written; the ruleset matches the base's |
+| Merge and audit again | `upgrade.md` | CI on `main` green; `Up to date`, only `ci.yml` changed locally |
+| Release dry run after the upgrade | `releases.md` | Green with the upgraded `release.yml`, including the minimum lane |
+| Install the released ZIP | — | Clean WordPress 7.2 (`wordpress` and `mariadb` images), `wp plugin install <zip> --activate`: block registered and rendered with its colors, no PHP warnings; the plugin's E2E test passed against it |
+
+## Findings
+
+| # | Finding | Action |
+| --- | --- | --- |
+| 1 | The version bump broke `npm run test:php`: `tests/unit/test-example.php` repeated the version, a sixth place the release guide does not list | The test checks the format only; `check:versions` already compares constant and header. Migration note |
+| 2 | The version bump broke `npm run i18n:check`: the POT header names the version | Release guide: run `npm run i18n:generate` after raising the version |
+| 3 | `check:docs` reported one mismatch twice with opposite values (`expected 6.1, found 6.6` and `expected 6.6, found 6.1`) and named no file | Every message names both files and both values; template test added |
+| 4 | `docs/index.md` is seeded, so upgraded plugins keep the link text to the retired `quasipapa/wp-plugin-base-skill`; the v0.3.0 notes do not mention it | Migration note |
+| 5 | Seeded `AGENTS.md`: "nonces + capability checks" had become a broken list item | Fixed in `template-meta/project/AGENTS.md`; optional migration note |
+| 6 | Until the `ci.yml` conflict is resolved, the plugin lacks the new required minimum lane, while its CI gate is still green | No change: the upgrade guide asks to compare and take over before merging, and the conflict is in the pull request body |
+| 7 | The v0.3.0 changelog that the upgrade quotes had a blank line inside a list | Fixed in `CHANGELOG.md`; upgrades to later releases quote the fixed section |
+| 8 | The documented `npx skills add` may prompt for an agent or install globally | Not changed; the guide offers copying the folder, which was used |
+| 9 | A shallow clone of an annotated tag prints `warning: … is not a commit!` and the detached-HEAD advice despite `--quiet` (also the README's manual steps) | Not changed; harmless |
+| 10 | The new public repository got Dependabot alerts at once: four medium ones for `css-what`, `glob` and `minimatch`, without pull requests | Not changed; these are the alerts without a compatible fix that `template-docs/maintenance.md` records |
+| 11 | Plugin Check warns about unprefixed globals for `wppb_acceptance_register_block` and `$wppb_acceptance_message`, and about the readme tags `plugin` and `wordpress` | Open; warnings only, the gate passes |
+| 12 | The release guide says to tag "the tested commit"; with squash merges the commit on `main` differs from the branch | Tagged the `main` commit after its CI run; no change |
+| 13 | `wp i18n make-pot` fetches `block-i18n.json` from develop.svn.wordpress.org at run time. While that server did not answer on 2026-12-21, `npm run check`, `npm run test:local` and the CI job **Build and version** of this change failed, and so would `create` | `scripts/i18n.sh` loads both schemas from the GitHub mirror of wordpress-develop first; tested with a simulated svn outage |
+
+The plugin's `AGENTS.md` forbids ad-hoc changes to managed files, while the
+upgrade supports them. Both hold: the rule binds agents, and a deliberate
+change by the maintainer is kept and reported.
+
+## Decisions
+
+- **Update rhythm:** plugins watch the base's releases and run the audit before
+  every plugin release (`docs/operations/maintenance.md`). A scheduled workflow
+  is decided when `youtube-player` moves onto the base:
+  [#18](https://github.com/quasipapa/wp-plugin-base/issues/18).
+
+## Acceptance criterion
+
+From [quasipapa/youtube-player#22](https://github.com/quasipapa/youtube-player/issues/22):
+a new plugin can be created reproducibly from the versioned template, uses the
+central actions, and the skill detects the base state and deviations and
+prepares a controlled upgrade as a reviewable pull request.
+
+Met, except for the central actions: plugins receive the CI and release
+workflows as managed files. Reusable workflows or composite actions are a
+separate decision after WP7, as #6 states.

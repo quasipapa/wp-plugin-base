@@ -42,7 +42,7 @@ classes, audit, upgrade — the guides in `docs/using-the-base/` take precedence
 - Never edit `template-meta/` by hand.
 - No changes without tests; keep existing tests green.
 - WordPress conventions: WPCS (`phpcs.xml.dist`), sanitizing/escaping, nonces
-    - capability checks on input.
+  and capability checks on input.
 - Documentation in the same change; `npm run check:docs` must pass.
 - Keep versions consistent across `package.json`, the plugin header, the
   version constant, `src/block.json` and `readme.txt`.

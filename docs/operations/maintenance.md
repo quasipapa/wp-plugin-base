@@ -18,6 +18,17 @@ files differ from it. "Could not check" does not mean "up to date".
 [Absorb wp-plugin-base updates](../using-the-base/upgrade.md) explains the report,
 the upgrade pull request and how to resolve conflicts.
 
+When to check:
+
+- Watch the releases of the
+  [base repository](https://github.com/quasipapa/wp-plugin-base) on GitHub
+  (**Watch** → **Custom** → **Releases**) and run the audit when one appears.
+- Run the audit before every plugin release; it is the first step of the
+  [release guide](releases.md#publish).
+
+Plan time for an upgrade: its pull request is green only after you resolve the
+conflicts and follow the migration notes of the base changelog.
+
 ## Dependency updates
 
 `.github/dependabot.yml` proposes npm and GitHub Actions updates once a week.

@@ -7,9 +7,9 @@
  * Usage: node --test template-tests/*.test.mjs
  */
 import assert from 'node:assert/strict';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { promisify } from 'node:util';
@@ -237,6 +237,39 @@ describe( 'initialized project', () => {
 		const result = init( root, { name: 'Other', slug: 'other' } );
 		assert.equal( result.status, 0, result.stderr );
 		assert.deepEqual( snapshot( root ), before );
+	} );
+
+	// The state of a plugin after an upgrade that raised the WordPress versions
+	// in managed files but not in its own seeded files.
+	test( 'names both files when declared versions disagree', ( t ) => {
+		const root = initialized( t );
+		symlinkSync(
+			join( template, 'node_modules' ),
+			join( root, 'node_modules' )
+		);
+		for ( const path of [ 'my-plugin.php', 'readme.txt' ] )
+			writeFileSync(
+				join( root, path ),
+				read( root, path )
+					.replace(
+						/Requires at least:(\s*)6\.6/,
+						'Requires at least:$16.1'
+					)
+					.replace( 'Tested up to: 7.2', 'Tested up to: 6.6' )
+			);
+		const result = spawnSync(
+			process.execPath,
+			[ 'scripts/check-docs.mjs' ],
+			{ cwd: root, encoding: 'utf8' }
+		);
+		assert.equal( result.status, 1 );
+		assert.deepEqual( result.stderr.trim().split( '\n' ).sort(), [
+			'.wp-env.minimum.json (core): 6.6, but the plugin header (Requires at least): 6.1',
+			'docs/development/versions.md, Minimum integration WordPress: 6.6, but the plugin header (Requires at least): 6.1',
+			'docs/development/versions.md, Supported WordPress minimum: 6.6, but the plugin header (Requires at least): 6.1',
+			'docs/requirements/quality.md (NFR-001): 6.6, but the plugin header (Requires at least): 6.1',
+			'readme.txt (Tested up to): 6.6, but .wp-env.test.json (core): 7.2',
+		] );
 	} );
 } );
 

@@ -56,6 +56,13 @@ directory stays, and the message lists the remaining steps.
 Before a run without `--dry-run`, confirm the repository name and visibility
 with the user: it creates a GitHub repository. Prefer a dry run first.
 
+The new repository starts with open Dependabot alerts that the base cannot fix.
+Tell the user in the final report, and point to the plugin's
+`docs/using-the-base/known-alerts.md`: it lists the alerts and how to dismiss
+them. Releases up to v0.4.0 lack that file; use the
+[base's list](https://github.com/quasipapa/wp-plugin-base/blob/main/docs/using-the-base/known-alerts.md)
+instead. Do not dismiss alerts without the user's decision.
+
 ## Audit and upgrade
 
 Inside a plugin:

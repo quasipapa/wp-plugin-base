@@ -46,6 +46,8 @@ delayed.
 A pull request is merged only with a green **CI gate**. Development
 dependencies are not part of the plugin ZIP, so an alert about one of them does
 not by itself affect installed plugins. Do not run `npm audit fix --force`.
+[Known alerts](../using-the-base/known-alerts.md) lists the alerts that the base
+cannot fix and how to dismiss them.
 
 To update by hand:
 

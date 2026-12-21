@@ -24,6 +24,7 @@
 		"docs/operations/releases.md",
 		"docs/testing/strategy.md",
 		"docs/using-the-base/build.md",
+		"docs/using-the-base/known-alerts.md",
 		"docs/using-the-base/skills.md",
 		"docs/using-the-base/upgrade.md",
 		"eslint.config.cjs",

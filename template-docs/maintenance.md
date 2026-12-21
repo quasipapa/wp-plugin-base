@@ -67,7 +67,7 @@ part of any plugin ZIP, and the vulnerable function is never called.
 | 14, 23 | `minimatch` 9.0.9 | `@wordpress/env` → `rimraf` 5 → `glob` 10 | `@wordpress/env` never uses the `glob` option of `rimraf` | `@wordpress/env` uses a `rimraf` with a patched `glob` |
 | 25 | `glob` 10.5.0 | `@wordpress/env` → `rimraf` 5 | as above | as above |
 | 25 | `glob` 7.2.3 | `@wordpress/scripts` → `npm-packlist` 3 | called without the vulnerable `ignore` option, and only by `wp-scripts plugin-zip`, which the base does not use | `npm-packlist` drops `glob` 7, or the base uses `plugin-zip` |
-| 29 | `css-what` 6.2.2 | `@wordpress/scripts` → `cssnano` → `svgo` | `svgo` only parses selectors and never calls `stringify()` | `cssnano` brings `css-what` 8.1.0 or later |
+| 29 | `css-what` 6.2.2 | `@wordpress/scripts` → `cssnano` → `postcss-svgo` → `svgo` 3, and `@wordpress/scripts` → `@svgr/webpack` → `@svgr/plugin-svgo` → `svgo` 3 | `svgo` and `css-select` call only `parse()` and `isTraversal()`, never `stringify()` | `svgo` brings `css-what` 8.1.0 or later (`svgo` 4.1.0 is still on ^7, and `css-what` 7 and later are ESM-only) |
 
 Dismissing an alert on GitHub is a maintainer decision. Use the reason
 "vulnerable code is not actually used" and link to this table.

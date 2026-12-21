@@ -19,6 +19,12 @@ scope: base
   recommended dismissal. Every new plugin repository starts with these alerts
   open. The skill's `create` points to the list in its final report.
 
+### Fixed
+
+- `template-docs/maintenance.md` names both paths that bring in `css-what`
+  6.2.2 (`cssnano` and `@svgr/webpack`, both through `svgo` 3). The alert is
+  revisited when `svgo` brings `css-what` 8.1.0 or later, not `cssnano`.
+
 ### Migration for derived plugins
 
 - Plugins with open alerts for GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4,

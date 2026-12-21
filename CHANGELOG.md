@@ -4,6 +4,45 @@ scope: base
 
 # Changelog — wp-plugin-base
 
+## Unreleased
+
+### Added
+
+- `docs/operations/maintenance.md` says when to check for base releases: watch
+  the base's releases and run the audit before every plugin release. The
+  release guide starts with the audit.
+- Record of the end-to-end acceptance test with a real plugin:
+  `template-docs/audits/wppb-acceptance-2026-12-21.md`.
+
+### Changed
+
+- When declared versions disagree, `npm run check:docs` names both files and
+  both values, for example
+  `readme.txt (Tested up to): 6.6, but .wp-env.test.json (core): 7.2`. Before,
+  one mismatch gave two messages with opposite values and no file names.
+- The release guide asks to run `npm run i18n:generate` after raising the
+  version, because the translation template names it.
+- The PHP example test no longer repeats the version number, so raising the
+  version no longer breaks `npm run test:php`. `npm run check:versions` already
+  compares the constant with the plugin header.
+
+### Fixed
+
+- In new plugins' `AGENTS.md`, "nonces and capability checks" no longer breaks
+  into a list item.
+- A blank line split a list in the v0.3.0 changelog, which upgrade pull requests
+  quote.
+
+### Migration for derived plugins
+
+- If `tests/unit/test-example.php` still asserts a version number, replace the
+  assertion as in this release, or change the number with every version bump.
+- If `docs/index.md` still says that the skill lives in
+  `quasipapa/wp-plugin-base-skill`, take that line from `docs/index.md` of this
+  release.
+- Optional: in `AGENTS.md`, join "nonces" and "- capability checks on input."
+  into "nonces and capability checks on input."
+
 ## v0.3.0
 
 ### Added
@@ -47,7 +86,6 @@ scope: base
 - The documentation policy has a single-source rule, marks `user/` and
   `integrations/` as needed only when a plugin has such content, and no longer
   mentions MCP or Codex. The pull request template asks about restated rules.
-
 - The README and the build guide create a plugin from a release tag instead of
   `gh repo create --template`, which copied `main`.
 - New plugins' `AGENTS.md` says that agent rules of the plugin belong there and

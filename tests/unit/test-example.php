@@ -11,12 +11,13 @@
 class Test_Example extends \PHPUnit\Framework\TestCase {
 
 	/**
-	 * The version constant matches the plugin header version.
+	 * The version constant holds a version. `npm run check:versions` compares
+	 * it with the plugin header, so the test does not repeat the number.
 	 *
 	 * @return void
 	 */
 	public function test_version_constant_is_defined(): void {
-		$this->assertSame( '0.1.0', {{NAMESPACE}}_VERSION );
+		$this->assertMatchesRegularExpression( '/^\d+\.\d+\.\d+/', {{NAMESPACE}}_VERSION );
 	}
 
 	/**

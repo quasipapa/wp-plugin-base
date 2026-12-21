@@ -14,7 +14,7 @@
  * Usage:
  *   node scripts/init-template.mjs --name "My Plugin" --slug my-plugin \
  *     --author octocat --repo octocat/my-plugin [--license GPL-2.0-or-later] \
- *     [--text-domain my-plugin] [--namespace MYPLUGIN] [--prefix my_plugin]
+ *     [--text-domain my-plugin] [--namespace MY_PLUGIN] [--prefix my_plugin]
  */
 import { createHash } from 'node:crypto';
 import {
@@ -66,13 +66,15 @@ function readValues() {
 		fail( [ error.message ] );
 	}
 	const slug = options.slug ?? '';
+	const prefix = options.prefix ?? slug.replaceAll( '-', '_' );
 	const values = {
 		name: options.name ?? slug,
 		slug,
 		textDomain: options[ 'text-domain' ] ?? slug,
-		namespace:
-			options.namespace ?? slug.replaceAll( '-', '' ).toUpperCase(),
-		prefix: options.prefix ?? slug.replaceAll( '-', '_' ),
+		// One prefix for constants and functions: Plugin Check guesses the
+		// prefix from the declared names and ignores one that occurs once.
+		namespace: options.namespace ?? prefix.toUpperCase(),
+		prefix,
 		author: options.author ?? '',
 		repo: options.repo ?? '',
 		license: options.license ?? 'GPL-2.0-or-later',

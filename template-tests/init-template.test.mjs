@@ -282,6 +282,35 @@ describe( 'input', () => {
 		);
 	} );
 
+	// Plugin Check does not read the configured prefix: it guesses one from
+	// the declared names and drops a prefix it sees only once. Constants,
+	// functions and variables must therefore share one prefix.
+	for ( const [ label, options, prefix ] of [
+		[ 'derived from the slug', { slug: 'wppb-acceptance' }, 'wppb_acceptance' ],
+		[ 'set with --prefix', { prefix: 'acme_tools' }, 'acme_tools' ],
+	] ) {
+		test( `gives all global names one prefix ${ label }`, ( t ) => {
+			const root = initialized( t, options );
+			const slug = options.slug ?? 'my-plugin';
+			const names = [
+				...read( root, `${ slug }.php` ).matchAll(
+					/^\s*'([A-Za-z_]\w*)',$|^function (\w+)\(/gm
+				),
+				...read( root, 'src/render.php' ).matchAll( /^\$(\w+) =/gm ),
+			].map( ( match ) => match.slice( 1 ).find( Boolean ) );
+			assert.ok( names.length >= 4, names.join( ', ' ) );
+			for ( const name of names )
+				assert.ok(
+					name.toLowerCase().startsWith( `${ prefix }_` ),
+					`${ name } does not start with ${ prefix }_`
+				);
+			assert.equal(
+				readJson( root, 'plugin.config.json' ).namespace,
+				prefix.toUpperCase()
+			);
+		} );
+	}
+
 	for ( const [ reason, options, message ] of [
 		[ 'a slug with a leading digit', { slug: '3d-viewer' }, /--slug/ ],
 		[ 'a slug with a trailing dash', { slug: 'viewer-' }, /--slug/ ],

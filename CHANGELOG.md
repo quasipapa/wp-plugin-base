@@ -16,6 +16,19 @@ scope: base
 
 ### Changed
 
+- **Breaking for plugins:** every Plugin Check error and warning fails
+  `npm run test:plugin-check`, and with it `npm run test:local`,
+  `npm run test:minimum`, CI and the release. `wp plugin check` exits
+  successfully even when it reports errors, so until now no Plugin Check
+  finding failed the gate. `scripts/plugin-check.sh` now requires Plugin
+  Check's success line. It also ignores `unexpected_markdown_file`, which
+  `THIRD_PARTY_NOTICES.md` triggers, and gives the reason for every ignored
+  code.
+- `init` derives the constant prefix (`namespace`) from the PHP prefix in upper
+  case: `MY_PLUGIN` instead of `MYPLUGIN`. Plugin Check guesses the prefix from
+  the declared names and drops a candidate that occurs only once, so it took
+  `MYPLUGIN` from the two constants and reported the block function and the
+  render variable of every new plugin with a dash in its slug as unprefixed.
 - The base release (`base-release.yml`) also runs the minimum lane,
   `npm run test:minimum`, as the plugin release does. Before, only CI on `main`
   ran it before a tag.
@@ -36,6 +49,8 @@ scope: base
 
 ### Fixed
 
+- New plugins' `readme.txt` no longer has the tag `wordpress`, which the plugin
+  directory ignores and Plugin Check reports.
 - In new plugins' `AGENTS.md`, "nonces and capability checks" no longer breaks
   into a list item.
 - A blank line split a list in the v0.3.0 changelog, which upgrade pull requests
@@ -43,6 +58,23 @@ scope: base
 
 ### Migration for derived plugins
 
+- Plugin Check warnings now fail the gate. Run `npm run test:plugin-check` on
+  the upgrade branch (it needs `npm run env:test:start`) and fix what it
+  reports before you merge. Plugins created from v0.3.0 or earlier report:
+  - `readme_parser_warnings_ignored_tags`: remove `wordpress` and `plugin` from
+    `Tags:` in `readme.txt`.
+  - `WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound` or
+    `NonPrefixedVariableFound` for names that carry the plugin's prefix, if
+    the slug contains a dash: set `namespace` in `plugin.config.json` to
+    `prefix` in upper case, for example `WPPB_ACCEPTANCE` instead of
+    `WPPBACCEPTANCE`. Rename the constants accordingly in `<slug>.php`,
+    `tests/unit/test-example.php` and your own code, for example
+    `WPPBACCEPTANCE_VERSION` to `WPPB_ACCEPTANCE_VERSION`;
+    `npm run check:versions` looks for `<namespace>_VERSION`.
+    `phpcs.xml.dist` takes the new value with the next upgrade.
+  - Any other finding: fix it. If a code does not apply to your plugin, ignore
+    it in `scripts/plugin-check.sh` with a reason; the upgrade keeps and
+    reports that change.
 - If `tests/unit/test-example.php` still asserts a version number, replace the
   assertion as in this release, or change the number with every version bump.
 - If `docs/index.md` still says that the skill lives in

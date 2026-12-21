@@ -18,6 +18,9 @@ A `full` run tests the plugin on two platforms:
   and the WordPress E2E suite in `tests/e2e/` on exactly the declared WordPress
   and PHP minimums. It fails if `tests/e2e/` contains no test.
 
+In both jobs, every Plugin Check error or warning fails the run; see the
+[test strategy](../testing/strategy.md#plugin-check).
+
 The [version matrix](../development/versions.md) lists both platforms.
 
 A new push to a pull request cancels the run of its previous commit. Every

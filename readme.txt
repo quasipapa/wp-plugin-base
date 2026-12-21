@@ -1,6 +1,6 @@
 === {{NAME}} ===
 Contributors: {{AUTHOR}}
-Tags: wordpress, block
+Tags: block
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.0

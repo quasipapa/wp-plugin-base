@@ -3,7 +3,7 @@
 	"name": "Example Plugin",
 	"slug": "example-plugin",
 	"textDomain": "example-plugin",
-	"namespace": "EXAMPLEPLUGIN",
+	"namespace": "EXAMPLE_PLUGIN",
 	"prefix": "example_plugin",
 	"author": "quasipapa",
 	"repo": "quasipapa/example-plugin",

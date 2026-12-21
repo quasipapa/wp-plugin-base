@@ -14,10 +14,10 @@ scope: base
 - The base documentation names the test plugin `quasipapa/wppb-acceptance`, in
   which the base is tested end to end (`template-docs/README.md`).
 - `docs/using-the-base/known-alerts.md` (managed) lists the known Dependabot
-  alerts that the base cannot fix (`minimatch` and `css-what` in development
-  tools), with the reason, the "revisit when" condition and the
-  recommended dismissal. Every new plugin repository starts with these alerts
-  open. The skill's `create` points to the list in its final report.
+  alerts that the base cannot fix (`css-what` in development tools), with the
+  reason, the "revisit when" condition and the recommended dismissal. Every new
+  plugin repository starts with this alert open. The skill's `create` points to
+  the list in its final report.
 
 ### Changed
 
@@ -29,15 +29,23 @@ scope: base
 
 ### Fixed
 
+- The override `"@wordpress/env": { "rimraf": "6.1.6" }` removes `minimatch`
+  9.0.9 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4), which `@wordpress/env`
+  brought in through `rimraf` 5 and `glob` 10. `rimraf` 6 brings `glob` 15 and
+  `minimatch` 11.0.19 or later. `css-what` remains the only known alert.
 - `template-docs/maintenance.md` no longer keeps its own table of the remaining
   alerts, which named only `cssnano` as the path of `css-what` and differed
   from `docs/using-the-base/known-alerts.md`. It points to that file instead.
 
 ### Migration for derived plugins
 
-- Plugins with open alerts for GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 or
-  GHSA-4x64-245j-54h4 can dismiss them after the upgrade as described in
-  `docs/using-the-base/known-alerts.md`. This is optional.
+- The upgrade adds the `rimraf` override to `package.json` and updates
+  `package-lock.json`; run `npm ci` afterwards. Alerts for
+  GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (`minimatch` 9.0.9) no longer
+  apply once the updated lockfile is on the default branch.
+- Plugins with an open alert for GHSA-4x64-245j-54h4 (`css-what`) can dismiss
+  it after the upgrade as described in `docs/using-the-base/known-alerts.md`.
+  This is optional.
 - `AGENTS.md` is seeded, so existing plugins do not get the pointer to the
   single-source rule. To adopt it, add to the first binding guideline: "Each
   fact has one owning document

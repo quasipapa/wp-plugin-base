@@ -7,6 +7,8 @@ scope: base
 WP7 of [#6](https://github.com/quasipapa/wp-plugin-base/issues/6): a real plugin
 created from v0.2.0, released, and upgraded to v0.3.0 through a pull request,
 following only the documentation. Carried out on 2026-12-20 and 2026-12-21.
+The [second upgrade](#second-upgrade-v030-to-v040), to v0.4.0, followed on
+2026-12-21.
 
 Test plugin: [quasipapa/wppb-acceptance](https://github.com/quasipapa/wppb-acceptance),
 public, slug `wppb-acceptance`. The maintainer chose name and visibility and
@@ -57,6 +59,25 @@ change by the maintainer is kept and reported.
   every plugin release (`docs/operations/maintenance.md`). A scheduled workflow
   is decided when `youtube-player` moves onto the base:
   [#18](https://github.com/quasipapa/wp-plugin-base/issues/18).
+
+## Second upgrade: v0.3.0 to v0.4.0
+
+[#20](https://github.com/quasipapa/wp-plugin-base/issues/20) S5. v0.4.0 is
+breaking for plugins: every Plugin Check warning fails the gate.
+
+| Step | Documentation | Result |
+| --- | --- | --- |
+| Rehearsal before the tag | — | Upgrade against a v0.4.0 tag in a local mirror of the release branch (`url.<mirror>.insteadOf`, a local `origin`, a `gh` stub). Same report as below; with the migration notes applied literally, `check`, `test:local` and `test:minimum` passed |
+| Audit | `docs/using-the-base/upgrade.md` | `Upgrade available: v0.3.0 -> v0.4.0`; 13 managed files to update, `.github/workflows/ci.yml` changed locally |
+| Upgrade to v0.4.0 | `docs/using-the-base/upgrade.md` | [#5](https://github.com/quasipapa/wppb-acceptance/pull/5): no conflicts; `ci.yml` listed under "Changed in the plugin, unchanged in the base", weekly `schedule` kept |
+| Review the upgrade | migration notes of v0.4.0 | First CI run red in **WordPress integration, E2E and Plugin Check** and **WordPress minimum integration**, as the notes predict: `NonPrefixedFunctionFound`, `NonPrefixedVariableFound`, `readme_parser_warnings_ignored_tags`. After the notes: CI gate green, Plugin Check without findings in both lanes |
+| Merge and audit again | `upgrade.md` | Merged as a merge commit; CI on `main` green. `Up to date` on v0.4.0, only `ci.yml` changed locally |
+
+| # | Finding | Action |
+| --- | --- | --- |
+| 14 | The migration notes do not mention the `@package` docblocks, which keep the old value `WPPBACCEPTANCE` | No change; no check reads them, and new plugins get the new value |
+| 15 | `phpcs.xml.dist` is managed and rendered with the `namespace` at upgrade time, so it keeps `WPPBACCEPTANCE` until the next upgrade | No change; the migration note says so, and PHPCS accepts the renamed constants through `prefix` |
+| 16 | The Dependabot alerts of finding 10 are still open | No change |
 
 ## Acceptance criterion
 

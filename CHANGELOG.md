@@ -19,6 +19,14 @@ scope: base
   recommended dismissal. Every new plugin repository starts with these alerts
   open. The skill's `create` points to the list in its final report.
 
+### Changed
+
+- The single-source rule of `docs/documentation-policy.md` also covers lists of
+  facts (versions, alerts, settings, paths). Before writing, search for an
+  existing owner; when content moves to a new owner, the same change replaces
+  the old copy with a link. The pull request template asks for both. The
+  base's `AGENTS.md` and the plugins' `AGENTS.md` point to the rule.
+
 ### Fixed
 
 - `template-docs/maintenance.md` no longer keeps its own table of the remaining
@@ -30,6 +38,12 @@ scope: base
 - Plugins with open alerts for GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 or
   GHSA-4x64-245j-54h4 can dismiss them after the upgrade as described in
   `docs/using-the-base/known-alerts.md`. This is optional.
+- `AGENTS.md` is seeded, so existing plugins do not get the pointer to the
+  single-source rule. To adopt it, add to the first binding guideline: "Each
+  fact has one owning document
+  ([single source](docs/documentation-policy.md#single-source)): link to it
+  instead of copying it." Optional; the managed documentation policy applies
+  either way.
 
 ## v0.4.0
 

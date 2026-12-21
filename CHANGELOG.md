@@ -4,6 +4,15 @@ scope: base
 
 # Changelog — wp-plugin-base
 
+## Unreleased
+
+### Added
+
+- The record of the end-to-end acceptance test
+  (`template-docs/audits/wppb-acceptance-2026-12-21.md`) covers the third
+  upgrade of the test plugin, from v0.4.0 to v0.4.1, and a new alert for
+  `http-cache-semantics` that it raised.
+
 ## v0.4.1
 
 ### Added

@@ -7,8 +7,8 @@ scope: base
 WP7 of [#6](https://github.com/quasipapa/wp-plugin-base/issues/6): a real plugin
 created from v0.2.0, released, and upgraded to v0.3.0 through a pull request,
 following only the documentation. Carried out on 2026-12-20 and 2026-12-21.
-The [second upgrade](#second-upgrade-v030-to-v040), to v0.4.0, followed on
-2026-12-21.
+The [second upgrade](#second-upgrade-v030-to-v040), to v0.4.0, and the
+[third](#third-upgrade-v040-to-v041), to v0.4.1, followed on 2026-12-21.
 
 Test plugin: [quasipapa/wppb-acceptance](https://github.com/quasipapa/wppb-acceptance),
 public, slug `wppb-acceptance`. The maintainer chose name and visibility and
@@ -78,6 +78,24 @@ breaking for plugins: every Plugin Check warning fails the gate.
 | 14 | The migration notes do not mention the `@package` docblocks, which keep the old value `WPPBACCEPTANCE` | No change; no check reads them, and new plugins get the new value |
 | 15 | `phpcs.xml.dist` is managed and rendered with the `namespace` at upgrade time, so it keeps `WPPBACCEPTANCE` until the next upgrade | No change; the migration note says so, and PHPCS accepts the renamed constants through `prefix` |
 | 16 | The Dependabot alerts of finding 10 are still open | No change |
+
+## Third upgrade: v0.4.0 to v0.4.1
+
+The release check of v0.4.1 (`template-docs/releases.md`, step 5) and the
+starting point of [#21](https://github.com/quasipapa/wp-plugin-base/issues/21).
+v0.4.1 is not breaking: its migration notes ask for `npm ci` and two optional
+steps.
+
+| Step | Documentation | Result |
+| --- | --- | --- |
+| Audit | `docs/using-the-base/upgrade.md` | `Upgrade available: v0.4.0 -> v0.4.1`; 5 managed files to update, `known-alerts.md` and the `rimraf` override to add, `ci.yml` changed locally |
+| Upgrade to v0.4.1 | `upgrade.md` | [#6](https://github.com/quasipapa/wppb-acceptance/pull/6): no conflicts; `package-lock.json` refreshed. `phpcs.xml.dist` gets the namespace `WPPB_ACCEPTANCE`, as finding 15 predicted: the file did not change between v0.4.0 and v0.4.1, but the plugin's `namespace` did |
+| Review the upgrade | migration notes of v0.4.1 | After `npm ci`, `npm ls` shows `rimraf` 6.1.6 below `@wordpress/env` and no `minimatch` 9. Both optional notes applied literally: the pointer to the single-source rule in `AGENTS.md`; the `css-what` alert stays open (finding 16). `npm run check` green; CI gate green in both lanes |
+| Merge and audit again | `upgrade.md` | Merged as a merge commit; CI on `main` green. `Up to date` on v0.4.1, only `ci.yml` changed locally. Dependabot closed both `minimatch` alerts |
+
+| # | Finding | Action |
+| --- | --- | --- |
+| 17 | The merge raised a new high alert: `http-cache-semantics` 4.2.0, GHSA-f27v-pv5m-c5g6, a development dependency through `@wordpress/env` → `got` → `cacheable-request`. The base has the same version since before v0.4.0, but no alert yet. Version 4.3.0 is in the allowed range, and Dependabot opened [#7](https://github.com/quasipapa/wppb-acceptance/pull/7), which changes only `package-lock.json` | Open: the base's lockfile should take 4.3.0, so that new plugins start without the alert |
 
 ## Acceptance criterion
 

@@ -27,6 +27,7 @@ node <this skill's directory>/scripts/create.mjs --name "My Plugin" --slug my-pl
 | `--author` | plugin author; default: the `gh` login |
 | `--base` | release tag, `v0.2.0` or later; default: the newest release |
 | `--dir` | target directory; default: `./<repository name>` |
+| `--nested` | allow a target inside another Git work tree, such as a clone of the base |
 | `--public` | public repository; default: private |
 | `--dry-run` | stop before the GitHub repository is created |
 | `--text-domain`, `--namespace`, `--prefix`, `--license` | passed to `init-template.mjs` |
@@ -34,13 +35,23 @@ node <this skill's directory>/scripts/create.mjs --name "My Plugin" --slug my-pl
 
 The command checks everything first: the tools, Docker, the git identity, the
 `gh` login, the tag, that the repository and the directory do not exist yet,
-and that the release's `init-template.mjs` accepts the values. Then it fetches
-the release, initializes it, runs `npm ci`, `npm run composer:install`,
-`npm run format` and `npm run i18n:generate`, and commits everything on `main`. Without `--dry-run`
-it finally creates the repository and pushes. If a step fails, the directory
-stays and the message lists the remaining steps. Up to the last step nothing
-exists on GitHub; if the push fails after the repository was created, the
-message says how to push.
+that the parent directory exists and is writable, and that the release's
+`init-template.mjs` accepts the values. If the `gh` login fails, the message
+says whether `gh` is not logged in or GitHub could not be reached. Then it
+fetches the release, initializes it, runs `npm ci`, `npm run composer:install`,
+`npm run format` and `npm run i18n:generate`, and commits everything on `main`.
+Without `--dry-run` it finally creates the repository and pushes. If a step
+fails, the directory stays and the message lists the remaining steps. Up to the
+last step nothing exists on GitHub; if the push fails after the repository was
+created, the message says how to push.
+
+The command stops if the target lies inside another Git work tree, such as a
+clone of the base or the project the skill is installed in. Run it from another
+directory, choose another `--dir`, or pass `--nested` if the user wants the
+plugin there.
+
+Ctrl+C or SIGTERM up to the initialization leaves nothing behind. Later, the
+directory stays, and the message lists the remaining steps.
 
 Before a run without `--dry-run`, confirm the repository name and visibility
 with the user: it creates a GitHub repository. Prefer a dry run first.

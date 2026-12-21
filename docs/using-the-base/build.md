@@ -15,11 +15,11 @@ The recommended way is the `create` command of the
 [agent skill](skills.md). It checks everything first, then fetches the newest
 release, initializes it, installs the npm and Composer packages, formats,
 generates the translations,
-commits, and publishes the plugin as a private GitHub repository. Inside the
-installed skill:
+commits, and publishes the plugin as a private GitHub repository. Run it from
+the directory that should contain the plugin, outside other Git repositories:
 
 ```text
-node scripts/create.mjs --name "My Plugin" --slug my-plugin --dry-run
+node <skill directory>/scripts/create.mjs --name "My Plugin" --slug my-plugin --dry-run
 ```
 
 `--dry-run` stops before the repository is created. The result is the same as

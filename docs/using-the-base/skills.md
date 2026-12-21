@@ -38,6 +38,11 @@ later step fails, the directory stays, and the message lists the remaining
 steps. Only the last step reaches GitHub; if its push fails after the
 repository was created, the message says how to push.
 
+Run `create` outside other Git repositories: it creates the plugin in the
+current directory and stops if that lies inside a Git work tree, for example a
+clone of the base. `--nested` allows it. Ctrl+C before the initialization ends
+leaves nothing behind.
+
 ## Rules of your plugin
 
 Agent rules for your plugin belong in its `AGENTS.md`, not in the skill. For

@@ -6,7 +6,8 @@
  * Usage: node --test template-tests/*.test.mjs
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import {
 	chmodSync,
 	existsSync,
@@ -14,19 +15,21 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { copyTemplate, readJson, template } from './helpers.mjs';
 
 const BASE_URL = 'https://github.com/quasipapa/wp-plugin-base.git';
 const CREATE = join( template, 'skills/wp-plugin-base/scripts/create.mjs' );
 
-// One stub for gh, npm and docker; it acts by its file name and stub.json.
+// One stub for gh, npm, docker and git; it acts by its file name and stub.json.
 const stub = `#!/usr/bin/env node
 const { appendFileSync, readFileSync } = require( 'node:fs' );
 const { basename, join } = require( 'node:path' );
@@ -45,6 +48,7 @@ if ( tool === 'gh' ) {
 	const [ command, sub ] = args;
 	if ( command === 'auth' && config.offline )
 		fail( 'You are not logged into any GitHub hosts.' );
+	if ( command === 'auth' && config.authError ) fail( config.authError );
 	if ( command === 'api' ) {
 		if ( config.offline ) fail( 'error connecting to api.github.com' );
 		if ( sub === 'user' ) console.log( 'octocat' );
@@ -63,8 +67,39 @@ if ( tool === 'gh' ) {
 		fail( 'npm stub: ' + args[ 1 ] + ' failed' );
 } else if ( tool === 'docker' && config.noDocker ) {
 	fail( 'Cannot connect to the Docker daemon.' );
+} else if ( tool === 'git' ) {
+	// With hangClone, git clone starts the target and waits until a signal
+	// ends it, or one minute. Everything else goes to the real git.
+	if ( args[ 0 ] === 'clone' && config.hangClone ) {
+		require( 'node:fs' ).mkdirSync( args.at( -1 ), { recursive: true } );
+		appendFileSync( join( __dirname, 'clone.pid' ), String( process.pid ) );
+		setTimeout( () => process.exit( 1 ), 60000 );
+	} else {
+		const { delimiter } = require( 'node:path' );
+		const PATH = process.env.PATH.split( delimiter )
+			.filter( ( dir ) => dir !== __dirname )
+			.join( delimiter );
+		const { status } = require( 'node:child_process' ).spawnSync( 'git', args, {
+			stdio: 'inherit',
+			env: { ...process.env, PATH },
+		} );
+		process.exit( status ?? 1 );
+	}
 }
 `;
+
+// What gh auth status prints when it cannot reach GitHub, and with a revoked
+// token (gh 2.107.0).
+const ghUnreachable = `github.com
+  X Failed to log in to github.com account octocat (/home/octocat/.config/gh/hosts.yml)
+  - Active account: true
+  - The token in /home/octocat/.config/gh/hosts.yml is invalid.
+  - Error: Get "https://api.github.com/": dial tcp: lookup api.github.com: no such host`;
+const ghBadToken = `github.com
+  X Failed to log in to github.com account octocat (/home/octocat/.config/gh/hosts.yml)
+  - Active account: true
+  - The token in /home/octocat/.config/gh/hosts.yml is invalid.
+  - Error: non-200 OK status code: 401 Unauthorized body: "Bad credentials"`;
 
 let env;
 let workspace;
@@ -129,10 +164,12 @@ after( () => {
  * @param {Object}   t                Test context.
  * @param {Object}   [stubs]          Behaviour of the stubs.
  * @param {boolean}  [stubs.offline]  gh is neither logged in nor reachable.
+ * @param {string}   [stubs.authError] Error output of gh auth status.
  * @param {string[]} [stubs.existing] Repositories that exist on GitHub.
  * @param {string}   [stubs.failNpm]  npm script that fails.
  * @param {boolean}  [stubs.noDocker] Docker is not running.
  * @param {boolean}  [stubs.pushFails] gh repo create creates, then fails.
+ * @param {boolean}  [stubs.hangClone] git clone never ends; git is a stub.
  * @return {Object} The parent directory and helpers.
  */
 function createRun( t, stubs = {} ) {
@@ -150,22 +187,32 @@ function createRun( t, stubs = {} ) {
 			...stubs,
 		} )
 	);
-	for ( const tool of [ 'gh', 'npm', 'docker' ] ) {
+	const tools = [ 'gh', 'npm', 'docker' ];
+	if ( stubs.hangClone ) tools.push( 'git' );
+	for ( const tool of tools ) {
 		writeFileSync( join( bin, tool ), stub );
 		chmodSync( join( bin, tool ), 0o755 );
 	}
 	const calls = join( bin, 'calls.jsonl' );
+	const options = {
+		cwd: dir,
+		encoding: 'utf8',
+		env: {
+			...env,
+			PATH: `${ bin }${ delimiter }${ process.env.PATH }`,
+		},
+	};
 	return {
 		dir,
 		bin,
 		run: ( ...args ) =>
-			spawnSync( process.execPath, [ CREATE, ...args ], {
-				cwd: dir,
-				encoding: 'utf8',
-				env: {
-					...env,
-					PATH: `${ bin }${ delimiter }${ process.env.PATH }`,
-				},
+			spawnSync( process.execPath, [ CREATE, ...args ], options ),
+		// Runs create in its own process group, so a test can signal both create
+		// and its commands, as Ctrl+C in a terminal does.
+		start: ( ...args ) =>
+			spawn( process.execPath, [ CREATE, ...args ], {
+				...options,
+				detached: true,
 			} ),
 		calls: () =>
 			existsSync( calls )
@@ -237,6 +284,18 @@ describe( 'create stops before writing anything', { concurrency: true }, () => {
 			[ ...plugin, ...known, '--base', 'v0.9.0' ],
 			/gh auth login/,
 		],
+		[
+			'token no longer valid',
+			{ authError: ghBadToken },
+			[ ...plugin, ...known, '--base', 'v0.9.0' ],
+			/gh auth login[\s\S]*401 Unauthorized/,
+		],
+		[
+			'GitHub not reachable',
+			{ authError: ghUnreachable },
+			[ ...plugin, ...known, '--base', 'v0.9.0' ],
+			/^Could not reach GitHub[\s\S]*no such host/,
+		],
 	];
 	for ( const [ name, stubs, args, message ] of cases ) {
 		test( name, ( t ) => {
@@ -257,6 +316,60 @@ describe( 'create stops before writing anything', { concurrency: true }, () => {
 		assert.match( result.stderr, /exists/ );
 		assert.deepEqual( readdirSync( dir ), [ 'my-plugin' ] );
 		assert.deepEqual( readdirSync( join( dir, 'my-plugin' ) ), [] );
+		assert.ok( ! published( calls() ) );
+	} );
+
+	test( 'parent directory is a file', ( t ) => {
+		const { dir, run, calls } = createRun( t );
+		writeFileSync( join( dir, 'notes.txt' ), '' );
+		const result = run(
+			...plugin,
+			'--dir',
+			'notes.txt/my-plugin',
+			'--base',
+			'v0.9.0',
+			'--dry-run'
+		);
+		assert.equal( result.status, 1, result.stdout );
+		assert.match( result.stderr, /notes\.txt is not a directory/ );
+		assert.doesNotMatch( result.stderr, /^\s+at /m );
+		assert.deepEqual( readdirSync( dir ), [ 'notes.txt' ] );
+		assert.ok( ! published( calls() ) );
+	} );
+
+	test(
+		'parent directory not writable',
+		{ skip: process.getuid?.() === 0 && 'root writes anywhere' },
+		( t ) => {
+			const { dir, run } = createRun( t );
+			mkdirSync( join( dir, 'locked' ), { mode: 0o555 } );
+			const result = run(
+				...plugin,
+				'--dir',
+				'locked/my-plugin',
+				'--base',
+				'v0.9.0',
+				'--dry-run'
+			);
+			assert.equal( result.status, 1, result.stdout );
+			assert.match( result.stderr, /locked is not writable/ );
+			assert.deepEqual( readdirSync( join( dir, 'locked' ) ), [] );
+		}
+	);
+
+	test( 'target inside a Git work tree', ( t ) => {
+		const { dir, run, calls } = createRun( t );
+		git( dir, 'init', '-q' );
+		const result = run( ...plugin, '--base', 'v0.9.0', '--dry-run' );
+		assert.equal( result.status, 1, result.stdout );
+		assert.ok(
+			result.stderr.includes(
+				`inside the Git work tree ${ realpathSync( dir ) }`
+			),
+			result.stderr
+		);
+		assert.match( result.stderr, /--nested/ );
+		assert.deepEqual( readdirSync( dir ), [ '.git' ] );
 		assert.ok( ! published( calls() ) );
 	} );
 
@@ -382,6 +495,17 @@ describe( 'create builds the plugin', { concurrency: true }, () => {
 		assert.deepEqual( readdirSync( dir ), [ 'other-name' ] );
 	} );
 
+	test( 'inside a Git work tree with --nested', ( t ) => {
+		const { dir, run } = createRun( t );
+		git( dir, 'init', '-q' );
+		succeeded(
+			run( ...plugin, '--base', 'v0.9.0', '--dry-run', '--nested' )
+		);
+		const root = realpathSync( join( dir, 'my-plugin' ) );
+		assert.ok( existsSync( join( root, 'my-plugin.php' ) ) );
+		assert.equal( git( root, 'rev-parse', '--show-toplevel' ), root );
+	} );
+
 	test( 'not with an invalid slug', ( t ) => {
 		const { dir, run } = createRun( t );
 		const result = run(
@@ -413,6 +537,61 @@ describe( 'create builds the plugin', { concurrency: true }, () => {
 		assert.ok( existsSync( join( dir, 'my-plugin', 'my-plugin.php' ) ) );
 		assert.ok( ! published( calls() ) );
 	} );
+} );
+
+/**
+ * Waits until a number is there.
+ *
+ * @param {() => number|false} read  Returns the number, or false to keep waiting.
+ * @param {() => string|false} ended Returns a message once waiting is pointless.
+ * @return {Promise<number>} The number.
+ */
+async function waitFor( read, ended ) {
+	for ( const deadline = Date.now() + 30000; ; await delay( 50 ) ) {
+		const value = read();
+		if ( value ) return value;
+		const reason = ended() ?? ( Date.now() > deadline && 'timed out' );
+		if ( reason ) throw new Error( `Stopped waiting: ${ reason }` );
+	}
+}
+
+describe( 'create cleans up when it is stopped', { concurrency: true }, () => {
+	const plugin = [ '--name', 'My Plugin', '--slug', 'my-plugin' ];
+	const senders = [
+		// The terminal signals the whole process group.
+		[
+			'Ctrl+C',
+			'SIGINT',
+			( child ) => process.kill( -child.pid, 'SIGINT' ),
+		],
+		[ 'SIGTERM to create alone', 'SIGTERM', ( child ) => child.kill() ],
+	];
+	for ( const [ name, signal, send ] of senders ) {
+		test( `${ name } during the clone`, async ( t ) => {
+			const { dir, bin, start, calls } = createRun( t, {
+				hangClone: true,
+			} );
+			const child = start( ...plugin, '--base', 'v0.9.0', '--dry-run' );
+			t.after( () => child.exitCode ?? child.kill( 'SIGKILL' ) );
+			let stderr = '';
+			child.stderr.on( 'data', ( chunk ) => ( stderr += chunk ) );
+			const closed = once( child, 'close' );
+			const pidFile = join( bin, 'clone.pid' );
+			const clone = await waitFor(
+				() =>
+					existsSync( pidFile ) && Number( readFileSync( pidFile ) ),
+				() => child.exitCode !== null && `create ended: ${ stderr }`
+			);
+			assert.match( readdirSync( dir ).join(), /^\.wppb-create-/ );
+			send( child );
+			const [ status ] = await closed;
+			assert.equal( status, 128 + constants.signals[ signal ], stderr );
+			assert.match( stderr, new RegExp( `Stopped by ${ signal }` ) );
+			assert.deepEqual( readdirSync( dir ), [] );
+			assert.throws( () => process.kill( clone, 0 ), { code: 'ESRCH' } );
+			assert.ok( ! published( calls() ) );
+		} );
+	}
 } );
 
 describe( 'create publishes', { concurrency: true }, () => {

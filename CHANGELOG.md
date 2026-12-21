@@ -22,6 +22,11 @@ scope: base
   one mismatch gave two messages with opposite values and no file names.
 - The release guide asks to run `npm run i18n:generate` after raising the
   version, because the translation template names it.
+- `scripts/i18n.sh` loads `block-i18n.json` and `theme-i18n.json` from the
+  GitHub mirror of wordpress-develop. WP-CLI fetches them from
+  develop.svn.wordpress.org and aborts when that host does not answer, which
+  failed `npm run check`, `npm run test:local`, CI and `create`. If the mirror
+  cannot be reached, WP-CLI downloads them itself as before.
 - The PHP example test no longer repeats the version number, so raising the
   version no longer breaks `npm run test:php`. `npm run check:versions` already
   compares the constant with the plugin header.

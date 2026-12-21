@@ -57,3 +57,9 @@ catalogs differ from the generated ones.
 `scripts/i18n.sh` pins the WP-CLI image because the generated files depend on
 the WP-CLI release. When changing that version, regenerate the catalogs in the
 same change.
+
+`wp i18n make-pot` also needs WordPress's `block-i18n.json` and
+`theme-i18n.json`. The script loads them from the GitHub mirror
+[WordPress/wordpress-develop](https://github.com/WordPress/wordpress-develop),
+because WP-CLI aborts when its own source, develop.svn.wordpress.org, does not
+answer. If the mirror cannot be reached, WP-CLI downloads them itself as before.

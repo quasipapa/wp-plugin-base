@@ -11,12 +11,62 @@ WP_CLI_IMAGE='wordpress:cli-2.12.0-php8.3'
 plugin_container_path='/app'
 catalog_name=$TEXT_DOMAIN
 locale='de_DE'
+check_dir=''
+
+# make-pot reads block-i18n.json and theme-i18n.json from
+# develop.svn.wordpress.org and aborts when that host times out. This WP-CLI
+# --require file loads them from the GitHub mirror of wordpress-develop first.
+# If that fails, WP-CLI downloads them itself as before.
+schema_loader=$(mktemp)
+schema_loader_container_path='/tmp/wppb-schema-loader.php'
+cleanup() {
+	rm -rf "$schema_loader" ${check_dir:+"$check_dir"}
+}
+trap cleanup EXIT HUP INT TERM
+cat >"$schema_loader" <<'PHP'
+<?php
+WP_CLI::add_hook(
+	'before_invoke:i18n make-pot',
+	static function () {
+		$extractor = 'WP_CLI\I18n\JsonSchemaExtractor';
+		$context   = stream_context_create( array( 'http' => array( 'timeout' => 15 ) ) );
+		foreach ( array( 'BLOCK_JSON_SOURCE', 'THEME_JSON_SOURCE' ) as $name ) {
+			try {
+				$source = constant( "$extractor::$name" );
+				$mirror = str_replace(
+					'https://develop.svn.wordpress.org/trunk/',
+					'https://raw.githubusercontent.com/WordPress/wordpress-develop/trunk/',
+					$source
+				);
+				$json   = @file_get_contents( $mirror, false, $context );
+				$schema = false === $json ? null : json_decode( trim( $json ), false );
+				if ( ! is_object( $schema ) ) {
+					WP_CLI::debug( "Could not load $mirror", 'wppb-i18n' );
+					continue;
+				}
+				// The cache that JsonSchemaExtractor::load_schema() reads first.
+				Closure::bind(
+					static function () use ( $source, $schema ) {
+						self::$schema_cache[ $source ] = $schema;
+					},
+					null,
+					$extractor
+				)();
+				WP_CLI::debug( "Loaded $mirror", 'wppb-i18n' );
+			} catch ( Throwable $error ) {
+				WP_CLI::debug( $error->getMessage(), 'wppb-i18n' );
+			}
+		}
+	}
+);
+PHP
 
 run_wp_cli() {
 	docker run --rm \
 		--user "$(id -u):$(id -g)" \
 		--env HOME=/tmp \
 		--volume "$project_root:$plugin_container_path" \
+		--volume "$schema_loader:$schema_loader_container_path:ro" \
 		--workdir "$plugin_container_path" \
 		"$WP_CLI_IMAGE" "$@"
 }
@@ -30,6 +80,7 @@ generate_catalogs() {
 	find "$output_dir" -maxdepth 1 -type f -name "$catalog_name-$locale-*.json" -delete
 
 	run_wp_cli wp i18n make-pot \
+		--require="$schema_loader_container_path" \
 		"$plugin_container_path" \
 		"$output_container_path/$catalog_name.pot" \
 		--domain="$catalog_name" \
@@ -63,7 +114,6 @@ case "${1:-}" in
 		;;
 	check)
 		check_dir=$(mktemp -d "$project_root/.i18n-check.XXXXXX")
-		trap 'rm -rf "$check_dir"' EXIT HUP INT TERM
 		cp "$project_root/languages/$catalog_name-$locale.po" "$check_dir/"
 		generate_catalogs "$check_dir"
 		diff -ru "$project_root/languages" "$check_dir"

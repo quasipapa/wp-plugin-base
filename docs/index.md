@@ -21,6 +21,8 @@ not in this project.
   upgrades via `template-meta/base-lock.json`.
 - [Use the agent skill](using-the-base/skills.md) — `create`, `audit` and
   `upgrade` with the skill of the base repository.
+- [Known Dependabot alerts](using-the-base/known-alerts.md) — alerts of the
+  base toolchain that the base cannot fix, and how to dismiss them.
 
 ## Development
 

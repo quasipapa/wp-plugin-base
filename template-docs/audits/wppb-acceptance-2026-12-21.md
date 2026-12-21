@@ -45,6 +45,7 @@ had the agent run the documented commands.
 | 10 | The new public repository got Dependabot alerts at once: four medium ones for `css-what`, `glob` and `minimatch`, without pull requests | Not changed; these are the alerts without a compatible fix that `template-docs/maintenance.md` records |
 | 11 | Plugin Check warns about unprefixed globals for `wppb_acceptance_register_block` and `$wppb_acceptance_message`, and about the readme tags `plugin` and `wordpress` | Open; warnings only, the gate passes |
 | 12 | The release guide says to tag "the tested commit"; with squash merges the commit on `main` differs from the branch | Tagged the `main` commit after its CI run; no change |
+| 13 | `wp i18n make-pot` fetches `block-i18n.json` from develop.svn.wordpress.org at run time. While that server did not answer on 2026-12-21, `npm run check`, `npm run test:local` and the CI job **Build and version** of this change failed, and so would `create` | Open; candidate for a follow-up issue |
 
 The plugin's `AGENTS.md` forbids ad-hoc changes to managed files, while the
 upgrade supports them. Both hold: the rule binds agents, and a deliberate

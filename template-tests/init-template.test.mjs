@@ -286,7 +286,11 @@ describe( 'input', () => {
 	// the declared names and drops a prefix it sees only once. Constants,
 	// functions and variables must therefore share one prefix.
 	for ( const [ label, options, prefix ] of [
-		[ 'derived from the slug', { slug: 'wppb-acceptance' }, 'wppb_acceptance' ],
+		[
+			'derived from the slug',
+			{ slug: 'wppb-acceptance' },
+			'wppb_acceptance',
+		],
 		[ 'set with --prefix', { prefix: 'acme_tools' }, 'acme_tools' ],
 	] ) {
 		test( `gives all global names one prefix ${ label }`, ( t ) => {

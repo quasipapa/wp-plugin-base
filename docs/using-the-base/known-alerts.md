@@ -19,12 +19,11 @@ your own dependencies elsewhere. General dependency handling is described in
 
 | Advisory | Package | Brought in by | Why it does not apply | Revisit when |
 | --- | --- | --- | --- | --- |
-| GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 | `minimatch` 9.0.9 | `@wordpress/env` → `rimraf` 5 → `glob` 10 | `@wordpress/env` calls `rimraf` without its `glob` option, so `glob` and `minimatch` never run | `@wordpress/env` uses a `rimraf` with a patched `glob` |
 | GHSA-4x64-245j-54h4 | `css-what` 6.2.2 | `@wordpress/scripts` → `cssnano` → `postcss-svgo` → `svgo` 3, and `@wordpress/scripts` → `@svgr/webpack` → `@svgr/plugin-svgo` → `svgo` 3 | `svgo` and `css-select` call only `parse()` and `isTraversal()` of `css-what`, never `stringify()` | `svgo` brings `css-what` 8.1.0 or later |
 
-GitHub's preset rule for development dependencies dismissed three more
-advisories automatically in the plugins created so far: GHSA-2xp8-p559-r942
-and GHSA-9j36-46c5-8qff (`css-what`), and GHSA-3g3m-2fjr-6pw4 (`glob`).
+GitHub's preset rule for development dependencies dismissed two more
+`css-what` advisories automatically in the plugins created so far:
+GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff.
 
 An alert for another advisory, another version or another path is not covered
 by this table: check it like any other alert.
@@ -40,7 +39,7 @@ GitHub, or `npm ls <package> --all`). Then dismiss it with:
   link to this file in your repository. GitHub allows 280 characters.
 
 ```text
-minimatch 9.0.9 via @wordpress/env > rimraf 5 > glob 10; wp-env calls rimraf without the glob option. Revisit when wp-env uses a rimraf with a patched glob. https://github.com/<owner>/<repo>/blob/main/docs/using-the-base/known-alerts.md
+Via wp-scripts>cssnano>postcss-svgo>svgo 3 and wp-scripts>@svgr/plugin-svgo>svgo 3; only parse()/isTraversal() are used, no stringify(). Revisit when svgo brings css-what >=8.1.0. https://github.com/<owner>/<repo>/blob/main/docs/using-the-base/known-alerts.md
 ```
 
 With the GitHub CLI:

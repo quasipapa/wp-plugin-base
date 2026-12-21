@@ -72,6 +72,9 @@
 		"vitest": "5.1.2"
 	},
 	"overrides": {
+		"@wordpress/env": {
+			"rimraf": "6.1.6"
+		},
 		"@wordpress/scripts": {
 			"markdownlint-cli": "$markdownlint-cli"
 		},

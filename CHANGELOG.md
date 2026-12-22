@@ -35,6 +35,10 @@ scope: base
   committed".
 - The acceptance record states that the test plugin has no open Dependabot
   alert any more: finding 16 says how each alert of finding 10 was closed.
+- The roles of a plugin's own kinds of documents, such as agent procedures or a
+  project history, are listed in its `docs/index.md` (decision C4 of #21, D3).
+  The managed `docs/documentation-policy.md` points there, and the seeded
+  `docs/index.md` has a section "Plugin-specific documents" for them.
 
 ### Fixed
 
@@ -56,6 +60,9 @@ scope: base
 
 ### Migration for derived plugins
 
+- `docs/index.md` is seeded. If your plugin has documents whose role the
+  policy does not name, add a section "Plugin-specific documents" to it and
+  list them there, one line each.
 - `package-lock.json` is seeded, so the upgrade does not change it. Merge
   Dependabot's pull request for `http-cache-semantics`, or run
   `npm update http-cache-semantics` and commit `package-lock.json`.

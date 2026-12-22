@@ -13,6 +13,19 @@ scope: base
   upgrade of the test plugin, from v0.4.0 to v0.4.1, and a new alert for
   `http-cache-semantics` that it raised.
 
+### Fixed
+
+- `package-lock.json` takes `http-cache-semantics` 4.3.0 instead of 4.2.0
+  (GHSA-f27v-pv5m-c5g6, high), a development dependency through
+  `@wordpress/env`, `got` and `cacheable-request`. New plugins start without
+  this alert.
+
+### Migration for derived plugins
+
+- `package-lock.json` is seeded, so the upgrade does not change it. Merge
+  Dependabot's pull request for `http-cache-semantics`, or run
+  `npm update http-cache-semantics` and commit `package-lock.json`.
+
 ## v0.4.1
 
 ### Added

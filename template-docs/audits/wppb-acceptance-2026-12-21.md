@@ -95,7 +95,7 @@ steps.
 
 | # | Finding | Action |
 | --- | --- | --- |
-| 17 | The merge raised a new high alert: `http-cache-semantics` 4.2.0, GHSA-f27v-pv5m-c5g6, a development dependency through `@wordpress/env` → `got` → `cacheable-request`. The base has the same version since before v0.4.0, but no alert yet. Version 4.3.0 is in the allowed range, and Dependabot opened [#7](https://github.com/quasipapa/wppb-acceptance/pull/7), which changes only `package-lock.json` | Open: the base's lockfile should take 4.3.0, so that new plugins start without the alert |
+| 17 | The merge raised a new high alert: `http-cache-semantics` 4.2.0, GHSA-f27v-pv5m-c5g6, a development dependency through `@wordpress/env` → `got` → `cacheable-request`. The base has the same version since before v0.4.0, but no alert yet. Version 4.3.0 is in the allowed range, and Dependabot opened [#7](https://github.com/quasipapa/wppb-acceptance/pull/7), which changes only `package-lock.json` | Fixed in [#37](https://github.com/quasipapa/wp-plugin-base/pull/37): the base's lockfile takes 4.3.0, so new plugins start without the alert; migration note for existing plugins |
 
 ## Acceptance criterion
 

@@ -77,3 +77,4 @@ must keep working with every release from v0.2.0 on.
 | Full local gate | `npm run test:local` |
 | Raw template tests | `node --test template-tests/*.test.mjs` |
 | Audit a derived project | `node scripts/base-audit.mjs` (inside the derived repo) |
+| Adopt the base in an existing plugin | `node <base checkout>/scripts/base-adopt.mjs --dry-run` (inside the plugin) |

@@ -158,6 +158,35 @@ files of a new release. Keep these stable, or provide a migration note:
 - one `## vX.Y.Z` heading per version in `CHANGELOG.md`; the upgrade copies these
   sections into the pull request.
 
+## Sequence of adoption
+
+`scripts/base-adopt.mjs` takes a plugin that was not created from the base onto
+it ([ADR 0010](decisions/0010-adopt-from-base-checkout.md)). The plugin has no
+base scripts yet, so the script runs from a checkout of the release tag, in the
+plugin's directory. It is `baseOnly` and uses only Node.js modules, so the
+checkout needs no `npm ci`. It shares its steps with the upgrade
+(`scripts/lib/base-release.mjs`):
+
+1. Stop without a change if the directory is not a Git work tree, is the base
+   itself, already has `template-meta/base-lock.json`, or lacks
+   `plugin.config.json` or `package.json`. Without `--dry-run`, also stop if the
+   tree has uncommitted changes or the branch `base/adopt-<tag>` exists
+   locally or on origin.
+2. Fetch the tag that the checkout's `template-meta/base.json` names and
+   initialize it with the plugin's values, as the upgrade does.
+3. Compare the plugin with the release from an **empty lock**: every managed
+   file and `package.json` entry is `unchanged`, `add` or `conflict`.
+4. List the plugin's tracked files that the release does not contain, and the
+   release's seeded files that the plugin lacks. Seeded directories such as
+   `src/` count as the plugin's and appear in neither list.
+5. Print the report. With `--dry-run`, stop here.
+6. Apply the plan on a new branch in a temporary worktree, refresh
+   `package-lock.json` and write the release's lock, commit once, push and open
+   a pull request, exactly as the upgrade does. Seeded files are never written.
+
+The changelog of the base is not part of the report: the plugin had none of the
+base's files, so no migration note applies to it.
+
 ## Accepted values
 
 | Value | Rule | Reason |

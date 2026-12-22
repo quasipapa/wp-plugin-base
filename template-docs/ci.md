@@ -23,8 +23,8 @@ directly on their tree.
 
 ## Tests of the raw template
 
-`template-tests/` checks the file classes, `init-template.mjs`, the audit and the
-upgrade. These tests need the tree before `init`, so the **Documentation** job runs them, together
+`template-tests/` checks the file classes, `init-template.mjs`, the audit, the
+upgrade and the adoption. These tests need the tree before `init`, so the **Documentation** job runs them, together
 with `check:docs` and `format:check` on the raw tree, before it initializes the
 example plugin. That job runs in every change class and is required by the
 **CI gate**. `init` removes `template-tests/`, and derived plugins skip the step.
@@ -37,7 +37,9 @@ node --test template-tests/*.test.mjs
 ```
 
 `upgrade.test.mjs` covers the life of a plugin: create it from a release, change
-files, upgrade it twice, audit it. It builds three base releases in a local
+files, upgrade it twice, audit it. It also adopts a plugin that was not created
+from the base, keeps one conflict, takes the base's file for another, and
+upgrades it once more. It builds three base releases in a local
 repository and redirects the GitHub URL of the base to it through Git's
 `insteadOf` setting. The plugin's `origin` is a local bare repository, and `gh` is
 a stub. The scripts therefore run exactly as in a plugin, but reach nothing on

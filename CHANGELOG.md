@@ -17,9 +17,22 @@ scope: base
   its `plugin.config.json`, every managed and seeded file classified against
   the base initialized with its values, the maintainer's decisions and the
   work for D3.
+- Adoption of the base by an existing plugin (D2 of #21,
+  [ADR 0010](template-docs/decisions/0010-adopt-from-base-checkout.md)):
+  `scripts/base-adopt.mjs` (base-only) runs from a clone of a release tag in a
+  plugin that has a `plugin.config.json` but no lock. It adds the managed files
+  and the base's `package.json` entries, keeps every file the plugin already
+  has as a reported conflict, writes the lock and opens a pull request from
+  `base/adopt-<tag>`. The report also lists files the base does not know and
+  seeded files the plugin lacks. `--dry-run` only prints the report. The guide
+  is the new managed `docs/using-the-base/adopt.md`; the skill points to it.
 
 ### Changed
 
+- Upgrade and adoption share the steps that apply a release on a branch, now in
+  `scripts/lib/base-release.mjs`. When only the push or the pull request fails,
+  the message says "The change is committed" instead of "The upgrade is
+  committed".
 - The acceptance record states that the test plugin has no open Dependabot
   alert any more: finding 16 says how each alert of finding 10 was closed.
 

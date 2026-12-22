@@ -17,7 +17,7 @@ always-current copy lives in this repository.
 - [Releases](releases.md) — versions, breaking changes, changelog and the
   steps to publish the base.
 - [Maintenance](maintenance.md) — dependency updates, security alerts and the
-  sync with `youtube-player`.
+  changes that plugins make first.
 - [Audits](audits/) — dated records, such as the
   [sync of 2026-12-20](audits/youtube-player-sync-2026-12-20.md).
 - [Test plugin](#test-plugin) — the plugin in which the base is tried out.

@@ -18,6 +18,19 @@ scope: base
   is outside the range that `css-select` 5 under `svgo` 3 allows, and `svgo`
   never runs `domutils` code.
 
+### Changed
+
+- `template-docs/maintenance.md` describes the new direction of changes since
+  youtube-player adopted the base (D6 of #21): managed files flow from the base
+  to the plugins, and changes a plugin makes first are taken from its audit's
+  `locally-modified` entries before each base release. The release pull
+  request lists these decisions (`template-docs/releases.md`). The
+  commit-based sync with youtube-player ends; its record of 2026-12-20 is
+  closed.
+- #18 is decided: plugins get no scheduled check for base releases. The
+  reason and the condition to revisit are in
+  `template-docs/audits/wppb-acceptance-2026-12-21.md`.
+
 ### Fixed
 
 - `package-lock.json` takes `postcss-selector-parser` 6.1.6 and 7.2.1 instead

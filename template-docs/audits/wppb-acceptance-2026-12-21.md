@@ -58,8 +58,15 @@ change by the maintainer is kept and reported.
 
 - **Update rhythm:** plugins watch the base's releases and run the audit before
   every plugin release (`docs/operations/maintenance.md`). A scheduled workflow
-  is decided when `youtube-player` moves onto the base:
+  was to be decided when `youtube-player` moved onto the base:
   [#18](https://github.com/quasipapa/wp-plugin-base/issues/18).
+- **No scheduled check** (maintainer, 2026-12-22, after the move of
+  youtube-player, D6 of [#21](https://github.com/quasipapa/wp-plugin-base/issues/21)):
+  #18 is closed without a workflow. Both plugins on the base belong to the base's
+  maintainer, the audit is the first step of every plugin release, and the work
+  of an upgrade is its conflicts and migration notes, which a reminder only
+  brings forward. Revisit when a plugin that someone else maintains adopts the
+  base, or when a base release goes unnoticed in a plugin.
 
 ## Second upgrade: v0.3.0 to v0.4.0
 

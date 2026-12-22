@@ -28,8 +28,8 @@ and base-only files changed) and youtube-player at `523d69d` (its `main`).
    files, the configuration and the lock laid over it. There ran
    `check:docs`, `test:ci`, `check:versions`, `format:check`, `plugin:zip`,
    `test:plugin-check` and `i18n:check`.
-5. Listed youtube-player's commits after `523d69d`, as in
-   [maintenance](../maintenance.md#changes-from-youtube-player).
+5. Listed youtube-player's commits after `523d69d`, as the
+   [last sync](youtube-player-sync-2026-12-20.md) did.
 
 ## Results
 

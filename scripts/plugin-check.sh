@@ -38,8 +38,10 @@ done
 # - load_plugin_textdomainFound: the plugin ships its catalogs in `languages/`
 #   and loads them itself.
 # - unexpected_markdown_file: the ZIP contains only the files listed in
-#   `packageFiles`, and THIRD_PARTY_NOTICES.md is deliberate license
-#   information.
+#   `packageFiles` and the directories in `packageDirs`, and
+#   `check:package` rejects every other entry. A Markdown file in
+#   `packageFiles`, such as THIRD_PARTY_NOTICES.md or CHANGELOG.md, ships on
+#   purpose.
 output="$staging_root/plugin-check.log"
 status=0
 sh "$project_root/scripts/wp-env.sh" run --config="$project_root/$config" cli -- \

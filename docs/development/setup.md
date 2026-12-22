@@ -27,7 +27,7 @@ dependency on purpose; see
 | --- | --- | --- | --- |
 | Daily development | <http://localhost:8888> | `npm run env:start` | `.wp-env.json` |
 | Integration | <http://localhost:8889> | `npm run test:local` or `npm run env:test:start` | `.wp-env.test.json` |
-| Minimum | <http://localhost:8890> | `npm run test:minimum` or `npm run env:minimum:start` | `.wp-env.minimum.json` |
+| Minimum | <http://localhost:8890> | `npm run test:minimum` or `npm run env:minimum:start` | `.wp-env.minimum.json` on the plugin's [minimum](versions.md#platform-minimum) |
 
 The login is `admin` / `password` everywhere. All `env:*` scripts and both
 gates call wp-env through `scripts/wp-env.sh`, which keeps its state in

@@ -4,7 +4,8 @@ scope: base
 
 # ADR 0009: Plugins require WordPress 6.6 and test the minimum
 
-- Status: Accepted, implemented with WP6
+- Status: Accepted, implemented with WP6; raising the minimum amended by
+  [ADR 0011](0011-plugin-platform-minimum.md)
 - Date of decision: 2026-12-20
 - Origin: WP6 in [#6](https://github.com/quasipapa/wp-plugin-base/issues/6);
   adopted from `quasipapa/youtube-player` (its ADR 0009, issue
@@ -41,10 +42,9 @@ because Plugin Check needs a recent WordPress.
 
 ## Consequences
 
-- Plugins can raise the minimum. They change the plugin header, `readme.txt`,
-  NFR-001 and `.wp-env.minimum.json` together; `check:docs` enforces this.
-  `.wp-env.minimum.json` is managed, so later base changes to it report a
-  conflict.
+- Plugins can raise the minimum. Since
+  [ADR 0011](0011-plugin-platform-minimum.md) they change only their own files,
+  and `.wp-env.minimum.json` keeps the base's minimum.
 - Every plugin keeps at least one test in `tests/e2e/`; the lane fails
   otherwise. The base ships one for the example block.
 - Plugins created from v0.2.0 or earlier declare 6.1. The migration note in the

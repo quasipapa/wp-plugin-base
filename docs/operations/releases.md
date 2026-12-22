@@ -19,6 +19,40 @@ The version appears in five places, which must agree:
 `npm run check:versions` compares them. With `RELEASE_TAG=vX.Y.Z` set, it also
 compares them with the tag.
 
+## Changelog
+
+`CHANGELOG.md` is the only changelog. It ships in the ZIP and holds every
+release; `readme.txt` shows only the current one, as the
+[readme guide](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/)
+recommends for long changelogs.
+
+```markdown
+## Unreleased
+
+- Changes since the last release.
+
+## 1.2.0
+
+- A change that users notice. Continuation lines are indented by two
+  spaces.
+
+### For developers
+
+- A change that only developers need, such as a tool update.
+```
+
+- `## Unreleased` collects the changes until the next release. Release
+  sections are headed `## <version>`, newest first.
+- A release section holds list items for users and, optionally, the
+  subsection `### For developers`. Other subsections and text outside lists
+  fail the check.
+
+`npm run changelog:readme` writes the section of the `Stable tag` version into
+`== Changelog ==` of `readme.txt`: `= <version> =` and the list items for users
+with `*`, without the developer entries. A release with developer entries only
+says "No changes for users.". `npm run check:docs` fails when `readme.txt`
+differs or `CHANGELOG.md` has no section for the `Stable tag`.
+
 ## Build locally
 
 ```bash
@@ -37,8 +71,10 @@ required entries and that no development files are included.
 
 1. Run `node scripts/base-audit.mjs` and decide whether to absorb a newer base
    release first. Raise the version in all five places, run
-   `npm run i18n:generate` (the translation template names the version) and
-   describe the changes in `CHANGELOG.md`. Merge this through a pull request.
+   `npm run i18n:generate` (the translation template names the version), move
+   the entries of `## Unreleased` in `CHANGELOG.md` into a section for the new
+   version (see [changelog](#changelog)) and run `npm run changelog:readme`.
+   Merge this through a pull request.
 2. Run the release workflow as a dry run on the branch or on `main`. It runs
    every check of the release, but does not publish:
 

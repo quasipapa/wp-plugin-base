@@ -42,6 +42,11 @@ scope: base
   (GHSA-f27v-pv5m-c5g6, high), a development dependency through
   `@wordpress/env`, `got` and `cacheable-request`. New plugins start without
   this alert.
+- The package test in `scripts/ci.test.mjs` builds its ZIP fixture from
+  `packageFiles` and `requiredPackageEntries`, and checks that each of them is
+  required. Before, it used the example block's entries, so `test:ci` failed
+  for every plugin that listed other required entries, such as its own
+  classes in `includes/` (D3 of #21).
 
 ### Migration for derived plugins
 

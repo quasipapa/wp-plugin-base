@@ -436,68 +436,77 @@ test( 'Raw HTML destinations are checked while HTML comments are ignored', () =>
 	assert.deepEqual( doc.links, [ 'missing.md#anchor', 'missing.png' ] );
 } );
 
-test( 'Package checks reject corruption, unexpected content and missing required files', ( t ) => {
-	const root = mkdtempSync( join( tmpdir(), 'wppb-ci-package-' ) );
-	t.after( () => rmSync( root, { recursive: true, force: true } ) );
-	const zip = join( root, 'fixture.zip' );
-	const files = [
-		cfg.mainFile,
-		'readme.txt',
-		'LICENSE',
-		'THIRD_PARTY_NOTICES.md',
+// The fixture of a plugin with other package entries, such as a changelog
+// that ships and classes of its own in `includes/`.
+const otherPackageConfig = {
+	...cfg,
+	packageFiles: [ ...new Set( [ ...cfg.packageFiles, 'CHANGELOG.md' ] ) ],
+	requiredPackageEntries: [
 		'build/block.json',
-		'build/render.php',
 		'build/index.js',
-		'build/index.asset.php',
-		'build/index.css',
-		'build/view.js',
-		'build/view.asset.php',
-		'build/style-index.css',
-		'includes/example-a.php',
-		'includes/example-b.php',
-		'includes/example-c.php',
-	];
-	const build = ( names ) => {
-		rmSync( zip, { force: true } );
-		for ( const name of names ) {
-			const path = join( root, cfg.slug, name );
-			mkdirSync( dirname( path ), { recursive: true } );
-			writeFileSync( path, 'fixture' );
+		'includes/class-fixture-other.php',
+	],
+};
+
+for ( const [ label, config ] of [
+	[ 'plugin.config.json', cfg ],
+	[ 'other package entries', otherPackageConfig ],
+] )
+	test( `Package checks reject corruption, unexpected content and missing required files: ${ label }`, ( t ) => {
+		const root = mkdtempSync( join( tmpdir(), 'wppb-ci-package-' ) );
+		t.after( () => rmSync( root, { recursive: true, force: true } ) );
+		const zip = join( root, 'fixture.zip' );
+		// Every entry that the configuration requires, and one that it allows
+		// without requiring it in each package directory.
+		const required = [
+			...config.packageFiles,
+			...config.requiredPackageEntries,
+		];
+		const files = [
+			...required,
+			...config.packageDirs.map( ( dir ) => `${ dir }/fixture-optional` ),
+		];
+		const build = ( names ) => {
+			rmSync( zip, { force: true } );
+			for ( const name of names ) {
+				const path = join( root, config.slug, name );
+				mkdirSync( dirname( path ), { recursive: true } );
+				writeFileSync( path, 'fixture' );
+			}
+			execFileSync(
+				'python3',
+				[
+					'-c',
+					'import sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], "w") as z:\n for name in sys.argv[2:]: z.write(name, name)',
+					zip,
+					...names.map( ( name ) => `${ config.slug }/${ name }` ),
+				],
+				{ cwd: root }
+			);
+			writeFileSync(
+				`${ zip }.sha256`,
+				createHash( 'sha256' )
+					.update( readFileSync( zip ) )
+					.digest( 'hex' ) + '  fixture.zip\n'
+			);
+		};
+		build( files );
+		assert.doesNotThrow( () => checkPackage( zip, config ) );
+		writeFileSync( `${ zip }.sha256`, '0'.repeat( 64 ) );
+		assert.throws( () => checkPackage( zip, config ), /checksum/ );
+		build( [ ...files, 'src/code.js' ] );
+		assert.throws(
+			() => checkPackage( zip, config ),
+			/Unexpected package entry/
+		);
+		for ( const missing of required ) {
+			build( files.filter( ( name ) => name !== missing ) );
+			assert.throws(
+				() => checkPackage( zip, config ),
+				/Missing package entry/
+			);
 		}
-		execFileSync(
-			'python3',
-			[
-				'-c',
-				'import sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], "w") as z:\n for name in sys.argv[2:]: z.write(name, name)',
-				zip,
-				...names.map( ( name ) => `${ cfg.slug }/${ name }` ),
-			],
-			{ cwd: root }
-		);
-		writeFileSync(
-			`${ zip }.sha256`,
-			createHash( 'sha256' )
-				.update( readFileSync( zip ) )
-				.digest( 'hex' ) + '  fixture.zip\n'
-		);
-	};
-	build( files );
-	assert.doesNotThrow( () => checkPackage( zip ) );
-	writeFileSync( `${ zip }.sha256`, '0'.repeat( 64 ) );
-	assert.throws( () => checkPackage( zip ), /checksum/ );
-	build( [ ...files, 'src/code.js' ] );
-	assert.throws( () => checkPackage( zip ), /Unexpected package entry/ );
-	for ( const missing of [
-		'build/block.json',
-		'build/index.js',
-		'build/view.asset.php',
-		'build/style-index.css',
-		cfg.mainFile,
-	] ) {
-		build( files.filter( ( name ) => name !== missing ) );
-		assert.throws( () => checkPackage( zip ), /Missing package entry/ );
-	}
-} );
+	} );
 
 test( 'Plugin Check fails the gate on every error and warning', ( t ) => {
 	// `wp plugin check` exits 0 even when it reports errors, so the script

@@ -4,6 +4,15 @@ scope: base
 
 # Changelog — wp-plugin-base
 
+## Unreleased
+
+### Added
+
+- The acceptance record
+  (`template-docs/audits/wppb-acceptance-2026-12-21.md`) covers the fourth
+  upgrade of the test plugin, from v0.4.1 to v0.5.0 (D4 of #21), and five
+  Dependabot alerts that advisories of the same day raised (finding 18).
+
 ## v0.5.0
 
 ### Added

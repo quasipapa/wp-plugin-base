@@ -12,6 +12,25 @@ scope: base
   (`template-docs/audits/wppb-acceptance-2026-12-21.md`) covers the fourth
   upgrade of the test plugin, from v0.4.1 to v0.5.0 (D4 of #21), and five
   Dependabot alerts that advisories of the same day raised (finding 18).
+- `docs/using-the-base/known-alerts.md` lists the three `domutils` 3.2.2
+  advisories (GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w,
+  GHSA-pvqx-4ghw-x6gp) with a dismissal comment. The fix, `domutils` 4.1.0,
+  is outside the range that `css-select` 5 under `svgo` 3 allows, and `svgo`
+  never runs `domutils` code.
+
+### Fixed
+
+- `package-lock.json` takes `postcss-selector-parser` 6.1.6 and 7.2.1 instead
+  of 6.1.5 and 7.1.7 (GHSA-67xj-gfww-g738, medium), development dependencies
+  of the `@wordpress/scripts` toolchain. New plugins start without this alert.
+
+### Migration for derived plugins
+
+- `package-lock.json` is seeded, so the upgrade does not change it. Merge
+  Dependabot's pull request for `postcss-selector-parser`, or run
+  `npm update postcss-selector-parser` and commit `package-lock.json`.
+- Dismiss open `domutils` alerts as described in
+  `docs/using-the-base/known-alerts.md`.
 
 ## v0.5.0
 

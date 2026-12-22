@@ -105,9 +105,8 @@ Sources: plugin header, `src/block.json`, `scripts/build-zip.sh`,
 `scripts/check-delivery.mjs`, `scripts/i18n.sh` (`--use-map`) and
 `scripts/check-docs.mjs` of youtube-player. Differences to what init writes:
 `blockName` (`/player`, not `/example`); `i18nUseMap` without `src/index.js`,
-which has no translatable strings; three `includes/` entries; `CHANGELOG.md` in
-the docs list per decision [C3](#decisions) and, as proposed under
-[seeded files](#seeded-files), in `packageFiles`. No key is used for a
+which has no translatable strings; three `includes/` entries; and `CHANGELOG.md`
+in the docs list and in `packageFiles` per decision [C3](#decisions). No key is used for a
 value the schema lacks; `blockName` is informational, no script reads it.
 
 ## Decisions
@@ -118,7 +117,7 @@ The maintainer decided on 2026-12-22:
 | --- | --- | --- |
 | C1 | Generic content of youtube-player's versions of the managed documents | D3 adopts the generic parts into the base, with names from `plugin.config.json`, one owner per fact, and youtube-player's heading names where its documents link to them. Product parts move to youtube-player's own documents in D5 |
 | C2 | Platform minimum (the ADR 0002 check) | Every plugin on the base has the base's minimum or a higher one that the plugin sets. D3 replaces the check of the hard-coded `docs/architecture/decisions/0002-…` file accordingly |
-| C3 | Changelog | youtube-player keeps a `CHANGELOG.md` with the changes for users and developers. `README.md` has no changelog of its own and links to `CHANGELOG.md` |
+| C3 | Changelog | `CHANGELOG.md` is the only source, with the changes for users and developers; `README.md` links to it. A base script writes the current release from it into the `== Changelog ==` section of `readme.txt`, in the WordPress format, and a check fails when the two differ. Entries for developers only stand in a subsection that the script leaves out. `CHANGELOG.md` ships in the ZIP and holds the older releases, as the [WordPress readme guide](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/) recommends under "File Size" for a separate changelog file |
 | C4 | Roles of plugin-specific documents | Listed in the plugin's `docs/index.md`. The managed policy points there; youtube-player takes the policy unchanged |
 
 Every other row below is a proposal that follows from the classification or
@@ -227,11 +226,11 @@ row says otherwise. Identical: `LICENSE`, `composer.lock`.
 | `package.json` | Version, description | Keep; the lock entries follow the base | proposed |
 | `plugin-main.php` | Is `yt-playlist-player.php` | Keep | proposed |
 | `plugin.config.json` | Missing | Add the [configuration](#configuration) in D5 | proposed |
-| `readme.txt` | Product text; `License: GPLv2 or later`, which `check-delivery.mjs` accepts | Keep. Its `== Changelog ==` section becomes a pointer to `CHANGELOG.md`, so that the changelog has one owner | proposed |
+| `readme.txt` | Product text; `License: GPLv2 or later`, which `check-delivery.mjs` accepts | Keep. Its `== Changelog ==` section is generated from `CHANGELOG.md` and holds the current release | C3 |
 | `src/`, `tests/e2e/`, `tests/unit/` | Product code and tests | Keep | proposed |
 | `tests/bootstrap.php` | `@package` and script handles of `/player` | Keep | proposed |
 | `AGENTS.md` (from `template-meta/project/`) | Product version with project structure and Git workflow | Keep; D5 takes the base's rules on managed files and `docs/using-the-base/` | proposed |
-| `CHANGELOG.md` (from `template-meta/project/`) | Missing | Add in D5 with the history of `readme.txt` (C3). List it in `packageFiles`, so that the ZIP ships it: `check-delivery.mjs` and `build-zip.sh` read the list, and Plugin Check passes because `plugin-check.sh` ignores `unexpected_markdown_file` | C3; ZIP proposed |
+| `CHANGELOG.md` (from `template-meta/project/`) | Missing | Add in D5 with the history of `readme.txt`, in the format of the D3 script. List it in `packageFiles`, so that the ZIP ships it: `check-delivery.mjs` and `build-zip.sh` read the list, and Plugin Check passes because `plugin-check.sh` ignores `unexpected_markdown_file` | C3 |
 | `README.md` (from `template-meta/project/`) | Product version; its project status points to the changelog in `readme.txt` | Keep; point to `CHANGELOG.md` instead | C3 |
 
 ## Files the base does not know
@@ -281,6 +280,15 @@ The issue named candidates; the inventory needs fewer:
 6. `scripts/plugin-check.sh` gives `THIRD_PARTY_NOTICES.md` as the only reason
    for ignoring `unexpected_markdown_file`. Word it for every Markdown file in
    `packageFiles`, such as youtube-player's `CHANGELOG.md`.
+7. Changelog per C3: a managed script that writes the current release of
+   `CHANGELOG.md` into the `== Changelog ==` section of `readme.txt`
+   (`= <version> =`, `* …`), leaving out the subsection for developers, and a
+   check that fails when they differ, run by `npm run check`. Define the
+   format of `CHANGELOG.md` it reads; the seeded `CHANGELOG.md` follows it,
+   and the seeded `readme.txt`, which has no `== Changelog ==` section yet,
+   gets one. `docs/operations/releases.md` names the step, and new plugins
+   list `CHANGELOG.md` in `packageFiles`. Migration note for existing
+   plugins.
 
 ## Work for D5
 

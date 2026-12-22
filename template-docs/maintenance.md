@@ -11,9 +11,9 @@ The counterpart for derived plugins is `docs/operations/maintenance.md`.
 
 - `.github/dependabot.yml` opens grouped pull requests once a week. Derived
   plugins inherit the same file.
-- The toolchain follows `quasipapa/youtube-player`, where updates are proven
-  first. Take over versions, `overrides` and lockfile together; differing sets
-  bring back alerts that are already solved there.
+- The base owns the toolchain: its own Dependabot pull requests update it.
+  Change versions, `overrides` and lockfile together; differing sets bring
+  back alerts that are already solved.
 - Direct dev dependencies are pinned exactly.
 - Test updates in a throwaway clone, because `init:example` rewrites the
   checkout: `npm ci && npm run init:example && npm run check`, then
@@ -21,18 +21,25 @@ The counterpart for derived plugins is `docs/operations/maintenance.md`.
 - Derived plugins receive toolchain changes only with a base release. Add a
   migration note to `CHANGELOG.md` when they have to act.
 
-## Changes from youtube-player
+## Changes from plugins
 
-`quasipapa/youtube-player` is where tooling changes are proven first. The base
-takes them over deliberately; it is not a live dependency.
+Managed files and the base's `package.json` entries flow from the base to the
+plugins: a base release, then an upgrade pull request in each plugin
+([upgrade guide](../docs/using-the-base/upgrade.md)). This also holds for
+`quasipapa/youtube-player`, the plugin the base was copied from, since its
+adoption of v0.5.0 on 2026-12-22.
 
-1. Before a base release, list the commits since the last sync that change
-   `scripts/`, `.github/`, `package.json`, the wp-env, Playwright, Vitest,
-   ESLint, PHPCS or PHPUnit configuration, Composer files or `.gitignore`. The
-   last sync record names its last reviewed commit.
-2. Mark each commit as adopted, not applicable or deferred, with the reason,
-   in a dated record in [`audits/`](audits/). Also compare the current files of
-   both repositories, because several commits can change one file.
+A plugin can still change a managed file or a base entry first, for example to
+prove a fix in a real product or by merging a Dependabot pull request. Its
+audit then reports the change as `locally-modified`, and every upgrade keeps
+it. That report is the list of changes the base takes over:
+
+1. Before a base release, run `node scripts/base-audit.mjs` in youtube-player
+   and in the [test plugin](README.md#test-plugin).
+2. Decide each `locally-modified` file or entry: adopt it, or leave it to the
+   plugin, with the reason. Note the decisions in the release pull request.
+   The test plugin's `.github/workflows/ci.yml` is an intended local change and
+   stays.
 3. Adopt in a generic form: the slug and other names come from
    `plugin.config.json` through `scripts/lib/print-config.mjs` or `{{…}}`
    tokens, environment variables start with `WPPB_`, and versions that
@@ -40,11 +47,17 @@ takes them over deliberately; it is not a live dependency.
 4. Add a migration note to `CHANGELOG.md` when plugins have to act, for example
    because a seeded file changes.
 
-Last sync: [2026-12-20](audits/youtube-player-sync-2026-12-20.md), up to
-youtube-player `523d69d`.
+With the next upgrade, an adopted change that is identical to the plugin's
+version leaves the audit. A generic form that differs from it shows as a
+conflict, which the plugin resolves by taking the base's version.
 
-Changes in the other direction reach youtube-player only after it has moved
-onto the base; that is a separate issue after WP7.
+The audit compares only files the base knows. A plugin's own files, such as
+youtube-player's agent-based Dependabot process, reach the base through an
+issue here.
+
+Until the adoption, the base took changes from youtube-player commit by commit.
+The [last sync record](audits/youtube-player-sync-2026-12-20.md) closes that
+procedure.
 
 ## Overrides
 
@@ -56,12 +69,11 @@ onto the base; that is a separate issue after WP7.
 | `qs` 6.16.2 | `express` below `@wp-playground/cli` asks for ~6.15.1, which is vulnerable | no package asks for 6.16.0 or older |
 | `serialize-javascript` 7.1.4 | `copy-webpack-plugin` asks for ^7.0.3, which allows vulnerable versions | it asks for 7.1.3 or later |
 
-The base adopted the `rimraf` override before youtube-player (#30), against the
-usual order. youtube-player is to receive its toolchain from the base once it
-has moved onto it. The override changes only the `rimraf` subtree of
-`@wordpress/env` and was tested with `npm run test:local` and one run each of
-`env:start`, `env:reset`, `env:stop` and `env:destroy`. A sync from
-youtube-player keeps the override even though youtube-player lacks it.
+The base adopted the `rimraf` override before youtube-player (#30);
+youtube-player received it with its adoption of v0.5.0. The override changes
+only the `rimraf` subtree of `@wordpress/env` and was tested with
+`npm run test:local` and one run each of `env:start`, `env:reset`, `env:stop`
+and `env:destroy`.
 
 ## Remaining alerts
 

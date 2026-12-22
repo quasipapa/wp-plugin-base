@@ -39,3 +39,24 @@ are the plugin's own names and paths, which the base takes from
 
 `composer.lock` was adopted unchanged from youtube-player at `523d69d`; only its
 `content-hash` differs, because the package name differs.
+
+## Closed, 2026-12-22
+
+This is the last commit-based sync. youtube-player adopted the base with
+v0.5.0 in [youtube-player#181](https://github.com/quasipapa/youtube-player/pull/181)
+(merge `f9eef2e`, D5 of
+[#21](https://github.com/quasipapa/wp-plugin-base/issues/21)). Since then,
+changes to managed files flow from the base to youtube-player, and changes that
+youtube-player makes first appear in its audit, as
+[maintenance](../maintenance.md#changes-from-plugins) describes.
+
+- Commits after `523d69d` up to the adoption: only the six commits of #181. The
+  [adoption inventory](youtube-player-adoption-2026-12-22.md) decided every
+  difference before; the adoption took the base's version of every managed
+  file. After the merge, the audit reports `Up to date` with 135 of 135 files
+  and `package.json` entries identical to v0.5.0.
+- Deferred `dc80fa1`, `b98e858` (agent-based processing of Dependabot updates):
+  stays youtube-player's own content in `docs/operations/agents/`,
+  `.claude/agents/` and `docs/operations/dependency-updates.md`. The audit does
+  not see these files. If the process proves itself, youtube-player proposes it
+  through an issue in the base.

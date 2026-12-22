@@ -57,7 +57,9 @@ on.
 
 1. **Release pull request** on a branch `feature/release-vX.Y.Z`:
    - rename `## Unreleased` in `CHANGELOG.md` to `## vX.Y.Z`;
-   - set `version` in `template-meta/base.json` to `vX.Y.Z`.
+   - set `version` in `template-meta/base.json` to `vX.Y.Z`;
+   - list the decisions on the plugins' local changes, as
+     [changes from plugins](maintenance.md#changes-from-plugins) describes.
 2. **Dry run** on that branch. It runs every check of the release, but does not
    publish:
 

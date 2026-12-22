@@ -120,8 +120,9 @@ The maintainer decided on 2026-12-22:
 | C3 | Changelog | `CHANGELOG.md` is the only source, with the changes for users and developers; `README.md` links to it. A base script writes the current release from it into the `== Changelog ==` section of `readme.txt`, in the WordPress format, and a check fails when the two differ. Entries for developers only stand in a subsection that the script leaves out. `CHANGELOG.md` ships in the ZIP and holds the older releases, as the [WordPress readme guide](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/) recommends under "File Size" for a separate changelog file |
 | C4 | Roles of plugin-specific documents | Listed in the plugin's `docs/index.md`. The managed policy points there; youtube-player takes the policy unchanged |
 
-Every other row below is a proposal that follows from the classification or
-from C1 to C4. Decisions on them are taken in the review of this record.
+Every other row below follows from the classification or from C1 to C4. The
+maintainer accepted these proposals as written on 2026-12-22; their Decision
+column says "accepted".
 
 ## Managed files
 
@@ -140,13 +141,13 @@ Identical: `.editorconfig`, `.gitattributes`,
 
 | File | Kind | Difference | Proposal | Decision |
 | --- | --- | --- | --- | --- |
-| `.gitignore` | base ahead | Base ignores `/.wp-env.minimum.override.json` | Take the base's | proposed |
-| `.github/ISSUE_TEMPLATE/bug-report.yml` | product | youtube-player sets `labels: ['type:bug']`; the label exists only in its repository | Take the base's; triage sets the label | proposed |
-| `.github/ISSUE_TEMPLATE/work-item.yml` | names | Example IDs in a placeholder | Take the base's | proposed |
-| `.github/dependabot.yml` | base ahead, product | youtube-player links ADR 0011 in two comments; its comment calls `markdown-it` an override, which it no longer is | Take the base's; the ADR link stays in youtube-player's `docs/operations/dependency-updates.md` | proposed |
-| `.github/pull_request_template.md` | base ahead | Sharper single-source question (#33) | Take the base's | proposed |
-| `.github/workflows/ci.yml` | base ahead, names | Base: `init:example` and `print-github-env.mjs` steps, `PACKAGE_ZIP`, `if-no-files-found: error`. Job names are the same, so the required checks still match | Take the base's | proposed |
-| `.github/workflows/release.yml` | base ahead, names | Base: repository detection, `--verify-tag`, configured ZIP path, anchor `#naming` | Take the base's | proposed |
+| `.gitignore` | base ahead | Base ignores `/.wp-env.minimum.override.json` | Take the base's | accepted |
+| `.github/ISSUE_TEMPLATE/bug-report.yml` | product | youtube-player sets `labels: ['type:bug']`; the label exists only in its repository | Take the base's; triage sets the label | accepted |
+| `.github/ISSUE_TEMPLATE/work-item.yml` | names | Example IDs in a placeholder | Take the base's | accepted |
+| `.github/dependabot.yml` | base ahead, product | youtube-player links ADR 0011 in two comments; its comment calls `markdown-it` an override, which it no longer is | Take the base's; the ADR link stays in youtube-player's `docs/operations/dependency-updates.md` | accepted |
+| `.github/pull_request_template.md` | base ahead | Sharper single-source question (#33) | Take the base's | accepted |
+| `.github/workflows/ci.yml` | base ahead, names | Base: `init:example` and `print-github-env.mjs` steps, `PACKAGE_ZIP`, `if-no-files-found: error`. Job names are the same, so the required checks still match | Take the base's | accepted |
+| `.github/workflows/release.yml` | base ahead, names | Base: repository detection, `--verify-tag`, configured ZIP path, anchor `#naming` | Take the base's | accepted |
 | `docs/development/setup.md` | yp ahead, base ahead | youtube-player: prerequisites (WSL 2, Ubuntu or Debian, Docker permissions, verification), environment commands, browsers for manual and automated tests, remote development, port exposure, long-running commands, IDE setup, overrides procedure (`npm ls --all`). Base: environment table with the minimum site, skipped install scripts, schema mirror for `make-pot` | D3 per C1. The dependency procedure goes to `maintenance.md#dependency-updates`, its owner in the base. Keep `#remote-development` | C1 |
 | `docs/development/versions.md` | yp ahead, base ahead | youtube-player: column "Authoritative configuration" and the criteria for listing a version. Base: Playwright read from `package.json`. The base's `check-docs.mjs` reads youtube-player's four-column table without error | D3 per C1: add the column and the criteria | C1 |
 | `docs/development/workflow.md` | yp ahead | Base: six lines. youtube-player: source locations, build, quality-gate table, `test:local` and `test:minimum` results, translations, change completion, stacked pull requests, version declarations | D3 per C1, generic: `src/`, `includes/`, `<slug>`; version list links to `releases.md#versions`. Keep `#quality-gates` and `#change-completion` | C1 |
@@ -155,42 +156,42 @@ Identical: `.editorconfig`, `.gitattributes`,
 | `docs/operations/maintenance.md` | yp ahead, base ahead, product | Base: base updates, Dependabot table, known alerts. youtube-player: supported platforms, support and security process, monthly review list, rules for `overrides`, release cadence. Product: YouTube API and privacy checks, audit links | D3 per C1: support and security process, review list, `overrides` rules, cadence. D5 moves the product parts into a youtube-player document listed in its index (C4) | C1 |
 | `docs/operations/releases.md` | base ahead, yp ahead | Base: publish procedure, rerun, naming. youtube-player: pre-release acceptance with a release audit record | D3 per C1: add "Pre-release acceptance". youtube-player's links to `#release-naming` and `#github-releases` change to `#naming` and `#publish` in D5 | C1 |
 | `docs/testing/strategy.md` | base ahead, yp ahead, product | Base: Plugin Check section. youtube-player: purpose column, the two Vitest projects, limits of axe and test doubles; product purposes, the pilot of #80 | D3 per C1: purpose column and Vitest projects, generic. Product parts go to youtube-player's `docs/testing/automated.md` in D5 | C1 |
-| `scripts/build-zip.sh` | names | Base reads `packageFiles` and `packageDirs` | Take the base's; the ZIP is byte-identical | proposed |
-| `scripts/check-delivery.mjs` | names | Base reads the configuration | Take the base's; `check:versions` passes | proposed |
+| `scripts/build-zip.sh` | names | Base reads `packageFiles` and `packageDirs` | Take the base's; the ZIP is byte-identical | accepted |
+| `scripts/check-delivery.mjs` | names | Base reads the configuration | Take the base's; `check:versions` passes | accepted |
 | `scripts/check-docs.mjs` | base ahead, product | Base: configuration, scope markers, optional documents, messages naming both places. Product: the platform ADR. The base reads `docs/architecture/decisions/0002-minimum-wordpress-and-dynamic-rendering.md`, which in youtube-player says WordPress 6.1 and is superseded by ADR 0009 (6.6): `platform ADR 0002: 6.1, but the plugin header (Requires at least): 6.6` | D3 per C2 | C2 |
-| `scripts/ci.test.mjs` | base ahead, product | Base: six more tests. youtube-player: editorial path `ANFORDERUNGEN-UND-UMSETZUNGSPLAN.md`. The base's package test builds its fixture with `includes/example-a.php` to `-c.php` but requires `requiredPackageEntries` from the configuration, so it fails for any plugin that lists other entries: `Missing package entry: includes/class-ytpp-editor-preview.php` | D3: build the fixture from `packageFiles` and `requiredPackageEntries`, with a failing test first. Then take the base's | proposed |
-| `scripts/classify-changes.mjs` | product | youtube-player counts `ANFORDERUNGEN-UND-UMSETZUNGSPLAN.md` as editorial | Take the base's: a change to that link stub then runs full CI, which is rare and safe | proposed |
-| `scripts/i18n.sh` | names, base ahead | Base reads the configuration and loads the `make-pot` schemas from the GitHub mirror | Take the base's; `i18n:check` passes | proposed |
-| `scripts/local-tests.sh` | names | `YTPP_KEEP_WP_ENV` and `ytpp-` container names; the base uses `WPPB_` | Take the base's; D5 renames the variable in youtube-player's documents | proposed |
-| `scripts/minimum-tests.sh` | base ahead, names | Base fails without a test in `tests/e2e/` (youtube-player has one); `WPPB_` variables | Take the base's | proposed |
-| `scripts/playwright-server.sh` | base ahead | Base reads the Playwright version from `package.json` | Take the base's | proposed |
-| `scripts/plugin-check.sh` | base ahead | Base fails on every finding, stages `packageFiles`, ignores `unexpected_markdown_file` | Take the base's; the gate passes | proposed |
-| `vitest.config.mjs` | names | Plugin name `ytpp-style-mock` | Take the base's | proposed |
+| `scripts/ci.test.mjs` | base ahead, product | Base: six more tests. youtube-player: editorial path `ANFORDERUNGEN-UND-UMSETZUNGSPLAN.md`. The base's package test builds its fixture with `includes/example-a.php` to `-c.php` but requires `requiredPackageEntries` from the configuration, so it fails for any plugin that lists other entries: `Missing package entry: includes/class-ytpp-editor-preview.php` | D3: build the fixture from `packageFiles` and `requiredPackageEntries`, with a failing test first. Then take the base's | accepted |
+| `scripts/classify-changes.mjs` | product | youtube-player counts `ANFORDERUNGEN-UND-UMSETZUNGSPLAN.md` as editorial | Take the base's: a change to that link stub then runs full CI, which is rare and safe | accepted |
+| `scripts/i18n.sh` | names, base ahead | Base reads the configuration and loads the `make-pot` schemas from the GitHub mirror | Take the base's; `i18n:check` passes | accepted |
+| `scripts/local-tests.sh` | names | `YTPP_KEEP_WP_ENV` and `ytpp-` container names; the base uses `WPPB_` | Take the base's; D5 renames the variable in youtube-player's documents | accepted |
+| `scripts/minimum-tests.sh` | base ahead, names | Base fails without a test in `tests/e2e/` (youtube-player has one); `WPPB_` variables | Take the base's | accepted |
+| `scripts/playwright-server.sh` | base ahead | Base reads the Playwright version from `package.json` | Take the base's | accepted |
+| `scripts/plugin-check.sh` | base ahead | Base fails on every finding, stages `packageFiles`, ignores `unexpected_markdown_file` | Take the base's; the gate passes | accepted |
+| `vitest.config.mjs` | names | Plugin name `ytpp-style-mock` | Take the base's | accepted |
 
 Missing in youtube-player, all **base ahead**: the adoption adds them (D5).
 D2 decides how.
 
 | File | Proposal | Decision |
 | --- | --- | --- |
-| `docs/using-the-base/build.md` | Add | proposed |
-| `docs/using-the-base/known-alerts.md` | Add | proposed |
-| `docs/using-the-base/skills.md` | Add | proposed |
-| `docs/using-the-base/upgrade.md` | Add | proposed |
-| `scripts/base-audit.mjs` | Add | proposed |
-| `scripts/base-upgrade.mjs` | Add | proposed |
-| `scripts/composer-hash.test.mjs` | Add | proposed |
-| `scripts/init-template.mjs` | Add; in a plugin it does nothing | proposed |
-| `scripts/lib/base-release.mjs` | Add | proposed |
-| `scripts/lib/composer-hash.mjs` | Add | proposed |
-| `scripts/lib/config.mjs` | Add | proposed |
-| `scripts/lib/file-classes.mjs` | Add | proposed |
-| `scripts/lib/print-config.mjs` | Add | proposed |
-| `scripts/lib/print-github-env.mjs` | Add | proposed |
-| `scripts/lib/upgrade-plan.mjs` | Add | proposed |
-| `scripts/upgrade-plan.test.mjs` | Add | proposed |
-| `template-meta/base-lock.schema.json` | Add | proposed |
-| `template-meta/file-classes.json` | Add | proposed |
-| `template-meta/plugin.config.schema.json` | Add | proposed |
+| `docs/using-the-base/build.md` | Add | accepted |
+| `docs/using-the-base/known-alerts.md` | Add | accepted |
+| `docs/using-the-base/skills.md` | Add | accepted |
+| `docs/using-the-base/upgrade.md` | Add | accepted |
+| `scripts/base-audit.mjs` | Add | accepted |
+| `scripts/base-upgrade.mjs` | Add | accepted |
+| `scripts/composer-hash.test.mjs` | Add | accepted |
+| `scripts/init-template.mjs` | Add; in a plugin it does nothing | accepted |
+| `scripts/lib/base-release.mjs` | Add | accepted |
+| `scripts/lib/composer-hash.mjs` | Add | accepted |
+| `scripts/lib/config.mjs` | Add | accepted |
+| `scripts/lib/file-classes.mjs` | Add | accepted |
+| `scripts/lib/print-config.mjs` | Add | accepted |
+| `scripts/lib/print-github-env.mjs` | Add | accepted |
+| `scripts/lib/upgrade-plan.mjs` | Add | accepted |
+| `scripts/upgrade-plan.test.mjs` | Add | accepted |
+| `template-meta/base-lock.schema.json` | Add | accepted |
+| `template-meta/file-classes.json` | Add | accepted |
+| `template-meta/plugin.config.schema.json` | Add | accepted |
 
 ## package.json keys
 
@@ -215,21 +216,21 @@ row says otherwise. Identical: `LICENSE`, `composer.lock`.
 
 | File | Difference | Proposal | Decision |
 | --- | --- | --- | --- |
-| `SECURITY.md` | Names YouTube and private playlist IDs | Keep | proposed |
-| `THIRD_PARTY_NOTICES.md` | YouTube notice instead of the base's sentence | Keep | proposed |
-| `composer.json` | Description | Keep | proposed |
-| `docs/architecture/decisions/README.md` | Missing; youtube-player indexes its ADRs in `docs/architecture/overview.md`, which `check-docs.mjs` checks | Add the base's skeleton in D5 | proposed |
+| `SECURITY.md` | Names YouTube and private playlist IDs | Keep | accepted |
+| `THIRD_PARTY_NOTICES.md` | YouTube notice instead of the base's sentence | Keep | accepted |
+| `composer.json` | Description | Keep | accepted |
+| `docs/architecture/decisions/README.md` | Missing; youtube-player indexes its ADRs in `docs/architecture/overview.md`, which `check-docs.mjs` checks | Add the base's skeleton in D5 | accepted |
 | `docs/architecture/overview.md`, `docs/ideas.md`, `docs/index.md`, `docs/requirements/product.md`, `docs/requirements/quality.md`, `docs/roadmap.md`, `docs/testing/automated.md`, `docs/testing/coverage.md`, `docs/testing/manual-acceptance.md`, `docs/traceability.md` | Product content; no `scope: project` frontmatter | Keep; D5 adds the frontmatter. `docs/index.md` gets the roles of C4 | C4 |
-| `docs/audits/` | youtube-player's records and index | Keep; D5 adds the frontmatter | proposed |
-| `languages/` | One more JSON catalog (`view.js`) | Keep | proposed |
-| `package-lock.json` | Product dependencies | Keep; D5 updates it for the [package.json keys](#packagejson-keys) | proposed |
-| `package.json` | Version, description | Keep; the lock entries follow the base | proposed |
-| `plugin-main.php` | Is `yt-playlist-player.php` | Keep | proposed |
-| `plugin.config.json` | Missing | Add the [configuration](#configuration) in D5 | proposed |
+| `docs/audits/` | youtube-player's records and index | Keep; D5 adds the frontmatter | accepted |
+| `languages/` | One more JSON catalog (`view.js`) | Keep | accepted |
+| `package-lock.json` | Product dependencies | Keep; D5 updates it for the [package.json keys](#packagejson-keys) | accepted |
+| `package.json` | Version, description | Keep; the lock entries follow the base | accepted |
+| `plugin-main.php` | Is `yt-playlist-player.php` | Keep | accepted |
+| `plugin.config.json` | Missing | Add the [configuration](#configuration) in D5 | accepted |
 | `readme.txt` | Product text; `License: GPLv2 or later`, which `check-delivery.mjs` accepts | Keep. Its `== Changelog ==` section is generated from `CHANGELOG.md` and holds the current release | C3 |
-| `src/`, `tests/e2e/`, `tests/unit/` | Product code and tests | Keep | proposed |
-| `tests/bootstrap.php` | `@package` and script handles of `/player` | Keep | proposed |
-| `AGENTS.md` (from `template-meta/project/`) | Product version with project structure and Git workflow | Keep; D5 takes the base's rules on managed files and `docs/using-the-base/` | proposed |
+| `src/`, `tests/e2e/`, `tests/unit/` | Product code and tests | Keep | accepted |
+| `tests/bootstrap.php` | `@package` and script handles of `/player` | Keep | accepted |
+| `AGENTS.md` (from `template-meta/project/`) | Product version with project structure and Git workflow | Keep; D5 takes the base's rules on managed files and `docs/using-the-base/` | accepted |
 | `CHANGELOG.md` (from `template-meta/project/`) | Missing | Add in D5 with the history of `readme.txt`, in the format of the D3 script. List it in `packageFiles`, so that the ZIP ships it: `check-delivery.mjs` and `build-zip.sh` read the list, and Plugin Check passes because `plugin-check.sh` ignores `unexpected_markdown_file` | C3 |
 | `README.md` (from `template-meta/project/`) | Product version; its project status points to the changelog in `readme.txt` | Keep; point to `CHANGELOG.md` instead | C3 |
 
@@ -239,14 +240,14 @@ All product-specific; youtube-player keeps them.
 
 | Files | Place in the base | Decision |
 | --- | --- | --- |
-| `includes/`, `assets/js/`, `tests/accessibility/`, `tests/responsive/` | None needed: `lint:js` already covers `assets/js`, the Playwright configuration all of `tests/`, `includes` is a package directory | proposed |
-| `docs/architecture/development.md`, `layout.md`, `runtime.md`, decisions 0001 to 0013 | Roles exist in the policy (`architecture/`) | proposed |
-| `docs/requirements/accessibility.md`, `privacy.md` | Role exists (`requirements/`) | proposed |
-| `docs/user/`, `docs/integrations/`, `docs/operations/site-configuration.md` | Roles exist | proposed |
+| `includes/`, `assets/js/`, `tests/accessibility/`, `tests/responsive/` | None needed: `lint:js` already covers `assets/js`, the Playwright configuration all of `tests/`, `includes` is a package directory | accepted |
+| `docs/architecture/development.md`, `layout.md`, `runtime.md`, decisions 0001 to 0013 | Roles exist in the policy (`architecture/`) | accepted |
+| `docs/requirements/accessibility.md`, `privacy.md` | Role exists (`requirements/`) | accepted |
+| `docs/user/`, `docs/integrations/`, `docs/operations/site-configuration.md` | Roles exist | accepted |
 | `docs/operations/dependency-updates.md`, `docs/operations/agents/`, `.claude/agents/dependency-developer.md` | Agent process, deferred at the last sync; roles per C4 | C4 |
 | `docs/mcp/` | Roles per C4 | C4 |
 | `docs/project-history.md` | Dated record; role per C4 | C4 |
-| `ANFORDERUNGEN-UND-UMSETZUNGSPLAN.md` | German link stub kept for old links; checked through `docsRootFiles` | proposed |
+| `ANFORDERUNGEN-UND-UMSETZUNGSPLAN.md` | German link stub kept for old links; checked through `docsRootFiles` | accepted |
 
 ## Extension points
 
@@ -292,5 +293,5 @@ The issue named candidates; the inventory needs fewer:
 
 ## Work for D5
 
-Besides the proposals above: `scope: project` frontmatter for 56 documents,
+Besides the decisions above: `scope: project` frontmatter for 56 documents,
 and the 16 links to anchors that D3 does not keep.

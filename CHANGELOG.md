@@ -13,6 +13,11 @@ scope: base
   upgrade of the test plugin, from v0.4.0 to v0.4.1, and a new alert for
   `http-cache-semantics` that it raised.
 
+### Changed
+
+- The acceptance record states that the test plugin has no open Dependabot
+  alert any more: finding 16 says how each alert of finding 10 was closed.
+
 ### Fixed
 
 - `package-lock.json` takes `http-cache-semantics` 4.3.0 instead of 4.2.0

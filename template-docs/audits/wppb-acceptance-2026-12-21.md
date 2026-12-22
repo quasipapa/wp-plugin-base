@@ -44,7 +44,7 @@ had the agent run the documented commands.
 | 7 | The v0.3.0 changelog that the upgrade quotes had a blank line inside a list | Fixed in `CHANGELOG.md`; upgrades to later releases quote the fixed section |
 | 8 | The documented `npx skills add` may prompt for an agent or install globally | Not changed; the guide offers copying the folder, which was used |
 | 9 | A shallow clone of an annotated tag prints `warning: … is not a commit!` and the detached-HEAD advice despite `--quiet` (also the README's manual steps) | Not changed; harmless |
-| 10 | The new public repository got Dependabot alerts at once: four medium ones for `css-what`, `glob` and `minimatch`, without pull requests | Not changed; these are the alerts without a compatible fix that `template-docs/maintenance.md` records |
+| 10 | The new public repository got Dependabot alerts at once: four medium ones for `css-what`, `glob` and `minimatch`, without pull requests | Not changed; these are the alerts without a compatible fix that `template-docs/maintenance.md` recorded, now `docs/using-the-base/known-alerts.md`. Closed since; see finding 16 |
 | 11 | Plugin Check warns about unprefixed globals for `wppb_acceptance_register_block` and `$wppb_acceptance_message`, and about the readme tags `plugin` and `wordpress` | Fixed in [#20](https://github.com/quasipapa/wp-plugin-base/issues/20) S2: `init` derives the constant prefix from the PHP prefix, the readme drops `wordpress` (Plugin Check's message lists its whole ignore list, so `plugin` was never in it). The gate passed because `wp plugin check` exits 0 even on errors; every finding now fails it |
 | 12 | The release guide says to tag "the tested commit"; with squash merges the commit on `main` differs from the branch | Tagged the `main` commit after its CI run; no change |
 | 13 | `wp i18n make-pot` fetches `block-i18n.json` from develop.svn.wordpress.org at run time. While that server did not answer on 2026-12-21, `npm run check`, `npm run test:local` and the CI job **Build and version** of this change failed, and so would `create` | `scripts/i18n.sh` loads both schemas from the GitHub mirror of wordpress-develop first; tested with a simulated svn outage |
@@ -77,7 +77,7 @@ breaking for plugins: every Plugin Check warning fails the gate.
 | --- | --- | --- |
 | 14 | The migration notes do not mention the `@package` docblocks, which keep the old value `WPPBACCEPTANCE` | No change; no check reads them, and new plugins get the new value |
 | 15 | `phpcs.xml.dist` is managed and rendered with the `namespace` at upgrade time, so it keeps `WPPBACCEPTANCE` until the next upgrade | No change; the migration note says so, and PHPCS accepts the renamed constants through `prefix` |
-| 16 | The Dependabot alerts of finding 10 are still open | No change |
+| 16 | The Dependabot alerts of finding 10 are still open | Closed by 2026-12-22, so the test plugin has no open alert: GitHub withdrew the `glob` alert when it narrowed the advisory; the `rimraf` override of v0.4.1 fixed both `minimatch` alerts; the remaining `css-what` alert was dismissed as `not_used` with the comment that `known-alerts.md` recommends |
 
 ## Third upgrade: v0.4.0 to v0.4.1
 

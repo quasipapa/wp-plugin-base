@@ -4,7 +4,7 @@ scope: base
 
 # Changelog — wp-plugin-base
 
-## Unreleased
+## v0.5.0
 
 ### Added
 
@@ -103,9 +103,12 @@ scope: base
   format.** `CHANGELOG.md` and `readme.txt` are seeded, so do it by hand: give
   `CHANGELOG.md` a section `## <version>` for the `Stable tag` of `readme.txt`,
   in the format of `docs/operations/releases.md#changelog`, with the history of
-  your `readme.txt` in older sections. Then run `npm run changelog:readme` and
-  commit both files. To ship the changelog in the ZIP, add `CHANGELOG.md` to
-  `packageFiles` in `plugin.config.json`.
+  your `readme.txt` in older sections. Release headings have no `v`
+  (`## 1.2.0`, not `## v1.2.0`), and a release section holds only list items
+  and the subsection `### For developers`: turn other text into list items.
+  `check:docs` names the first line it rejects. Then run
+  `npm run changelog:readme` and commit both files. To ship the changelog in
+  the ZIP, add `CHANGELOG.md` to `packageFiles` in `plugin.config.json`.
 - `docs/index.md` is seeded. If your plugin has documents whose role the
   policy does not name, add a section "Plugin-specific documents" to it and
   list them there, one line each.

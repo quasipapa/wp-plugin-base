@@ -67,6 +67,11 @@ that merely happens to exist is not automatically a requirement.
 Every other document listed here exists from the start, at least as a short
 skeleton.
 
+A plugin's own kinds of documents, such as agent procedures or a project
+history, get their role in the section "Plugin-specific documents" of the
+[documentation index](index.md), not here: this policy is managed by the base
+and replaced by its upgrades.
+
 ## Single source
 
 Each rule, procedure, interface, decision and list of facts (versions,
@@ -228,7 +233,7 @@ a particular release passed them.
 | Idea accepted, rejected or scheduled               | Idea register, roadmap, related requirements and traceability                                               |
 | Issue, milestone or delivery relationship changes  | Traceability and the owning idea, roadmap or requirement entry                                              |
 | Support or security process changes                | Maintenance, SECURITY.md and affected user or release guidance                                              |
-| Document added, moved, renamed or retired          | Documentation index, affected links and document roles in this policy                                       |
+| Document added, moved, renamed or retired          | Documentation index, affected links and document roles (this policy or the index)                           |
 | Document audience or entry point changes           | Role-based reading paths and question-based navigation in index.md                                          |
 | Historical fact corrected                          | Dated record or project history with the correction's source; preserve the original scope and date          |
 | Documentation ownership or validation rules change | This policy, documentation checks and affected contribution guidance                                        |

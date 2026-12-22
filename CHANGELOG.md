@@ -12,6 +12,11 @@ scope: base
   (`template-docs/audits/wppb-acceptance-2026-12-21.md`) covers the third
   upgrade of the test plugin, from v0.4.0 to v0.4.1, and a new alert for
   `http-cache-semantics` that it raised.
+- The adoption inventory of `youtube-player`
+  (`template-docs/audits/youtube-player-adoption-2026-12-22.md`, D1 of #21):
+  its `plugin.config.json`, every managed and seeded file classified against
+  the base initialized with its values, the maintainer's decisions and the
+  work for D3.
 
 ### Changed
 

@@ -57,6 +57,11 @@ must keep working with every release from v0.2.0 on.
 - `npm run check` needs an initialized tree, and `init` rewrites the checkout.
   Run it in a throwaway clone:
   `npm ci && npm run init:example && npm run composer:install && npm run check`.
+- Reproduce a bug that deletes or changes files in a throwaway clone or
+  worktree as well. `main` is checked out here, so create the worktree with
+  `git worktree add --detach <dir> main`. Chain every step with `&&`, starting
+  at the `cd`, so that a failed `cd` stops them before they touch this
+  checkout.
 - Changes to managed files reach plugins with a base release: a `v*` tag runs
   `base-release.yml`. See [releases](template-docs/releases.md).
   `release.yml` is the plugins' workflow; here it only runs dry runs.

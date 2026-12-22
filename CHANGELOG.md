@@ -20,6 +20,9 @@ scope: base
 
 ### Changed
 
+- `AGENTS.md` asks agents to reproduce bugs that delete or change files in a
+  throwaway clone or worktree too, created with `--detach` because `main` is
+  checked out, and to chain the steps with `&&` from the `cd` on.
 - `template-docs/maintenance.md` describes the new direction of changes since
   youtube-player adopted the base (D6 of #21): managed files flow from the base
   to the plugins, and changes a plugin makes first are taken from its audit's

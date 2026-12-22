@@ -8,7 +8,8 @@ WP7 of [#6](https://github.com/quasipapa/wp-plugin-base/issues/6): a real plugin
 created from v0.2.0, released, and upgraded to v0.3.0 through a pull request,
 following only the documentation. Carried out on 2026-12-20 and 2026-12-21.
 The [second upgrade](#second-upgrade-v030-to-v040), to v0.4.0, and the
-[third](#third-upgrade-v040-to-v041), to v0.4.1, followed on 2026-12-21.
+[third](#third-upgrade-v040-to-v041), to v0.4.1, followed on 2026-12-21, the
+[fourth](#fourth-upgrade-v041-to-v050), to v0.5.0, on 2026-12-22.
 
 Test plugin: [quasipapa/wppb-acceptance](https://github.com/quasipapa/wppb-acceptance),
 public, slug `wppb-acceptance`. The maintainer chose name and visibility and
@@ -96,6 +97,24 @@ steps.
 | # | Finding | Action |
 | --- | --- | --- |
 | 17 | The merge raised a new high alert: `http-cache-semantics` 4.2.0, GHSA-f27v-pv5m-c5g6, a development dependency through `@wordpress/env` → `got` → `cacheable-request`. The base has the same version since before v0.4.0, but no alert yet. Version 4.3.0 is in the allowed range, and Dependabot opened [#7](https://github.com/quasipapa/wppb-acceptance/pull/7), which changes only `package-lock.json` | Fixed in [#37](https://github.com/quasipapa/wp-plugin-base/pull/37): the base's lockfile takes 4.3.0, so new plugins start without the alert; migration note for existing plugins |
+
+## Fourth upgrade: v0.4.1 to v0.5.0
+
+D4 of [#21](https://github.com/quasipapa/wp-plugin-base/issues/21) and the
+release check of v0.5.0. v0.5.0 is breaking for plugins: `check:docs` fails
+until `CHANGELOG.md` has a section for the `Stable tag` (decision C3 of #21).
+
+| Step | Documentation | Result |
+| --- | --- | --- |
+| Rehearsal before the tag | — | As for v0.4.0, against a local-only v0.5.0 tag of the release branch. The first migration note did not name the heading format and the list-only rule, which the plugin's `## v0.2.0` section broke; sharpened in [#47](https://github.com/quasipapa/wp-plugin-base/pull/47) before the tag. With the notes applied, `check`, `test:local` and `test:minimum` passed |
+| Audit | `docs/using-the-base/upgrade.md` | `Upgrade available: v0.4.1 -> v0.5.0`; 19 managed files to update, 4 to add, `scripts.changelog:readme` to add, `ci.yml` changed locally |
+| Upgrade to v0.5.0 | `upgrade.md` | [#8](https://github.com/quasipapa/wppb-acceptance/pull/8): no conflicts; the same tree as in the rehearsal. `package-lock.json` unchanged, because only a script was added to `package.json` |
+| Review the upgrade | migration notes of v0.5.0 | `check:docs` failed as the first note predicts, first on the missing `## 0.2.0`, then on `"First release." is not a list item`. Applied literally: heading `## 0.2.0`, the sentence as a list item, `npm run changelog:readme`, `CHANGELOG.md` in `packageFiles`, `npm ci` and `composer:install` in `AGENTS.md` and `README.md`. The other notes did not apply. CI gate green in both lanes, Plugin Check accepts the shipped `CHANGELOG.md`. The CI run on the upgrade commit alone was cancelled by the second push |
+| Merge and audit again | `upgrade.md` | Merged as a merge commit; CI on `main` green. `Up to date` on v0.5.0, only `ci.yml` changed locally |
+
+| # | Finding | Action |
+| --- | --- | --- |
+| 18 | The merge raised five Dependabot alerts. They follow from advisories published the same day before the merge, not from the upgrade: `postcss-selector-parser` 6.1.5 and 7.1.7 (GHSA-67xj-gfww-g738, medium) and `domutils` 3.2.2 (GHSA-42h4-gpjh-8xhf, high; GHSA-qx47-vpjg-465w and GHSA-pvqx-4ghw-x6gp, medium), all development dependencies. The base's lockfile has the same versions. `postcss-selector-parser` 6.1.6 and 7.1.8 are in every allowed range; `domutils` 4.1.0 is not, because `css-select` (through `@wordpress/scripts` → svgo) requires `^3.0.1` | Open: the base's lockfile takes the fixed `postcss-selector-parser` in its own pull request, as #37 did for finding 17; `domutils` is decided there, for example as an entry in `docs/using-the-base/known-alerts.md` |
 
 ## Acceptance criterion
 

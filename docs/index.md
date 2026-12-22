@@ -34,7 +34,8 @@ not in this project.
 
 - [CI](operations/ci.md) — change classes, jobs, gate.
 - [Releases](operations/releases.md) — tags, ZIP, checksums.
-- [Maintenance](operations/maintenance.md) — support and security handling.
+- [Maintenance](operations/maintenance.md) — supported platforms, support,
+  security, base and dependency updates.
 
 ## Architecture
 

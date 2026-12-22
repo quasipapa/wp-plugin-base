@@ -68,6 +68,16 @@ scope: base
   `overrides`, a regular review list and the release cadence.
   `docs/development/versions.md` names the authoritative configuration of
   each row and the criteria for listing a version.
+- The managed development and testing documents take the generic parts of
+  youtube-player's versions as well (C1, D3). `docs/development/setup.md`
+  covers the prerequisites (WSL 2, Ubuntu or Debian, Docker permissions,
+  verification), the environment commands, browsers for manual and automated
+  tests, remote development with port forwarding and port exposure, and the
+  IDE. `docs/development/workflow.md` describes the source locations, a table
+  of the quality gates, the translation procedure and change completion.
+  `docs/operations/releases.md` adds a pre-release acceptance with a dated
+  release record. `docs/testing/strategy.md` names the purpose of each layer,
+  the two Vitest projects and the limits of the test layers.
 
 ### Fixed
 

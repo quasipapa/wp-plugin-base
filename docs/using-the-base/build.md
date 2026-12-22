@@ -94,4 +94,5 @@ npm run test:local   # full gate: wp-env integration, Plugin Check, Playwright, 
 npm run test:minimum # WordPress E2E and Plugin Check on the declared minimum
 ```
 
-Open a PR; the CI gate must be green before merge.
+The [quality gates](../development/workflow.md#quality-gates) explain each
+command. Open a PR; the CI gate must be green before merge.

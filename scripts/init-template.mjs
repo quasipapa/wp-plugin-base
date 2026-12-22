@@ -137,6 +137,7 @@ writeFileSync(
 			'readme.txt',
 			'LICENSE',
 			'THIRD_PARTY_NOTICES.md',
+			'CHANGELOG.md',
 		],
 		packageDirs: [ 'build', 'includes', 'languages' ],
 		requiredPackageEntries: [

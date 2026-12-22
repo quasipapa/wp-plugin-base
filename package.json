@@ -13,6 +13,7 @@
 		"check:docs": "node scripts/check-docs.mjs",
 		"check:versions": "node scripts/check-delivery.mjs",
 		"check:package": "node scripts/check-delivery.mjs dist/{{SLUG}}.zip",
+		"changelog:readme": "node scripts/readme-changelog.mjs",
 		"test:ci": "node --test scripts/*.test.mjs",
 		"plugin:zip": "sh scripts/build-zip.sh",
 		"start": "wp-scripts start",

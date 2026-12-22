@@ -3,6 +3,7 @@ import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectMarkdown } from './markdown-contract.mjs';
 import { loadConfig } from './lib/config.mjs';
+import { expectedReadme } from './readme-changelog.mjs';
 import { lint } from 'markdownlint/sync';
 
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
@@ -286,6 +287,19 @@ const pluginHeader = readFileSync(
 	'utf8'
 );
 const pluginReadme = readFileSync( join( root, 'readme.txt' ), 'utf8' );
+
+// CHANGELOG.md is the only source of the changelog; readme.txt shows the
+// release of its Stable tag (scripts/readme-changelog.mjs).
+try {
+	const changelog = expectedReadme( root );
+	if ( changelog.readme !== changelog.expected ) {
+		errors.push(
+			`readme.txt (== Changelog ==) differs from CHANGELOG.md (## ${ changelog.version }); run npm run changelog:readme`
+		);
+	}
+} catch ( error ) {
+	errors.push( error.message );
+}
 const qualityRequirements = readIfExists( 'docs/requirements/quality.md' );
 const platformDecision = readIfExists(
 	'docs/architecture/decisions/0002-minimum-wordpress-and-dynamic-rendering.md'

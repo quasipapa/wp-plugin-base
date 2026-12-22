@@ -56,6 +56,8 @@
 		"scripts/minimum-tests.sh",
 		"scripts/playwright-server.sh",
 		"scripts/plugin-check.sh",
+		"scripts/readme-changelog.mjs",
+		"scripts/readme-changelog.test.mjs",
 		"scripts/upgrade-plan.test.mjs",
 		"scripts/wp-env.sh",
 		"template-meta/base-lock.schema.json",

@@ -19,3 +19,10 @@ wp-plugin-base template.
 
 1. Upload the plugin ZIP via Plugins → Add New → Upload Plugin.
 2. Activate {{NAME}}.
+
+== Changelog ==
+
+= 0.1.0 =
+
+* Initial version, generated from
+  [wp-plugin-base](https://github.com/quasipapa/wp-plugin-base).

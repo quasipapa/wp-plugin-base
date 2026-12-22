@@ -27,6 +27,10 @@ npm run check
 npm run test:local
 ```
 
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 {{LICENSE}}.

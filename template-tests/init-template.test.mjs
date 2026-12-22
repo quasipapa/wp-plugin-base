@@ -273,6 +273,51 @@ describe( 'initialized project', () => {
 	} );
 } );
 
+describe( 'changelog', () => {
+	// CHANGELOG.md is the only source; readme.txt shows its current release.
+	test( 'ships CHANGELOG.md and keeps readme.txt in step with it', ( t ) => {
+		const root = initialized( t );
+		symlinkSync(
+			join( template, 'node_modules' ),
+			join( root, 'node_modules' )
+		);
+		const config = JSON.parse( read( root, 'plugin.config.json' ) );
+		assert.ok( config.packageFiles.includes( 'CHANGELOG.md' ) );
+		const checkDocs = () =>
+			spawnSync( process.execPath, [ 'scripts/check-docs.mjs' ], {
+				cwd: root,
+				encoding: 'utf8',
+			} );
+		assert.equal( checkDocs().stderr, '' );
+		assert.match(
+			read( root, 'readme.txt' ),
+			/== Changelog ==\n\n= 0\.1\.0 =/
+		);
+
+		writeFileSync(
+			join( root, 'CHANGELOG.md' ),
+			read( root, 'CHANGELOG.md' ).replace(
+				/(## 0\.1\.0\n\n)/,
+				'$1- A new entry for users.\n'
+			)
+		);
+		const failed = checkDocs();
+		assert.equal( failed.status, 1 );
+		assert.match(
+			failed.stderr,
+			/readme\.txt \(== Changelog ==\) differs from CHANGELOG\.md \(## 0\.1\.0\)/
+		);
+		execFileSync( process.execPath, [ 'scripts/readme-changelog.mjs' ], {
+			cwd: root,
+		} );
+		assert.match(
+			read( root, 'readme.txt' ),
+			/\* A new entry for users\./
+		);
+		assert.equal( checkDocs().stderr, '' );
+	} );
+} );
+
 describe( 'input', () => {
 	test( 'accepts a long slug', ( t ) => {
 		const root = initialized( t, { slug: LONG_SLUG } );

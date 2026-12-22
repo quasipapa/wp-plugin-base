@@ -26,6 +26,14 @@ scope: base
   `base/adopt-<tag>`. The report also lists files the base does not know and
   seeded files the plugin lacks. `--dry-run` only prints the report. The guide
   is the new managed `docs/using-the-base/adopt.md`; the skill points to it.
+- `CHANGELOG.md` is a plugin's only changelog (decision C3 of #21, D3). The new
+  managed `scripts/readme-changelog.mjs` (`npm run changelog:readme`) writes
+  the release of the `Stable tag` into `== Changelog ==` of `readme.txt`,
+  without the entries under `### For developers`; `check:docs` fails when the
+  two differ. `docs/operations/releases.md` defines the format and names the
+  step. New plugins ship `CHANGELOG.md` in the ZIP (`packageFiles`), their
+  `CHANGELOG.md` has a section `## 0.1.0`, their `readme.txt` a
+  `== Changelog ==` section, and their `README.md` links to the changelog.
 
 ### Changed
 
@@ -56,6 +64,13 @@ scope: base
 
 ### Migration for derived plugins
 
+- **`check:docs` fails after the upgrade until the changelog follows the new
+  format.** `CHANGELOG.md` and `readme.txt` are seeded, so do it by hand: give
+  `CHANGELOG.md` a section `## <version>` for the `Stable tag` of `readme.txt`,
+  in the format of `docs/operations/releases.md#changelog`, with the history of
+  your `readme.txt` in older sections. Then run `npm run changelog:readme` and
+  commit both files. To ship the changelog in the ZIP, add `CHANGELOG.md` to
+  `packageFiles` in `plugin.config.json`.
 - `package-lock.json` is seeded, so the upgrade does not change it. Merge
   Dependabot's pull request for `http-cache-semantics`, or run
   `npm update http-cache-semantics` and commit `package-lock.json`.

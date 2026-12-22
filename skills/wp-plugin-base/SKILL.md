@@ -1,6 +1,6 @@
 ---
 name: wp-plugin-base
-description: "Use to create a WordPress plugin from a release of quasipapa/wp-plugin-base (create), or to audit or upgrade the base-owned files of a plugin built on wp-plugin-base (audit, upgrade)."
+description: "Use to create a WordPress plugin from a release of quasipapa/wp-plugin-base (create), to take an existing plugin onto wp-plugin-base (adopt), or to audit or upgrade the base-owned files of a plugin built on wp-plugin-base (audit, upgrade)."
 compatibility: "Agent Skills 1.0. Needs git, a logged-in gh, Node.js and npm in the versions the release requires, and a running Docker."
 ---
 
@@ -81,6 +81,16 @@ The plugin's own `docs/using-the-base/upgrade.md` describes the statuses,
 conflicts and recovery of the plugin's base version
 ([current version](https://github.com/quasipapa/wp-plugin-base/blob/main/docs/using-the-base/upgrade.md)).
 Follow it; it takes precedence over this skill.
+
+## Adopt
+
+A plugin that was not created from the base adopts it with
+`scripts/base-adopt.mjs` of a release, run in the plugin from a clone of the tag
+(releases after v0.4.1). It needs a `plugin.config.json` written first, refuses a
+plugin that already has a lock, and opens a pull request; `--dry-run` only
+prints the report. Follow
+[`docs/using-the-base/adopt.md`](https://github.com/quasipapa/wp-plugin-base/blob/main/docs/using-the-base/adopt.md)
+of that release. Confirm with the user before a run without `--dry-run`.
 
 ## Rules of a plugin
 

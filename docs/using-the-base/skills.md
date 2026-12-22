@@ -31,6 +31,9 @@ your agent's skill directory, for example `.agents/skills/`.
 | `audit` | Runs the base audit (see [upgrade guide](upgrade.md)): your changes, the newest base release and what it would change. |
 | `upgrade` | Applies a base release on a branch, keeps the files you changed and opens a PR. |
 
+An existing plugin adopts the base with a script of the release, not with the
+skill; see [adopt](adopt.md).
+
 `create` needs git, a logged-in `gh`, Node.js and npm in the versions of the
 release, and a running Docker. It checks all of them, the tag, and that
 neither the repository nor the directory exists before it writes anything. If a

@@ -1,12 +1,13 @@
 /**
- * Lifecycle of a derived plugin: create it from a base release, audit it and
- * upgrade it. The base and the plugin's remote are local repositories, and `gh`
- * is a stub, so nothing reaches GitHub.
+ * Lifecycle of a derived plugin: create it from a base release, or adopt an
+ * existing plugin, then audit it and upgrade it. The base and the plugin's
+ * remote are local repositories, and `gh` is a stub, so nothing reaches GitHub.
  *
  * Usage: node --test template-tests/*.test.mjs
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
 	appendFileSync,
 	chmodSync,
@@ -177,6 +178,15 @@ function createPlugin( t ) {
 	writeFileSync( join( bin, 'gh' ), ghStub );
 	chmodSync( join( bin, 'gh' ), 0o755 );
 	const pulls = join( bin, 'pulls.jsonl' );
+	const node = ( script, ...args ) =>
+		spawnSync( process.execPath, [ script, ...args ], {
+			cwd: root,
+			encoding: 'utf8',
+			env: {
+				...env,
+				PATH: `${ bin }${ delimiter }${ process.env.PATH }`,
+			},
+		} );
 	return {
 		root,
 		remote,
@@ -186,15 +196,24 @@ function createPlugin( t ) {
 				join( bin, 'releases.txt' ),
 				tags.map( ( tag ) => `${ tag }\n` ).join( '' )
 			),
-		run: ( script, ...args ) =>
-			spawnSync( process.execPath, [ `scripts/${ script }`, ...args ], {
-				cwd: root,
-				encoding: 'utf8',
-				env: {
-					...env,
-					PATH: `${ bin }${ delimiter }${ process.env.PATH }`,
-				},
-			} ),
+		run: ( script, ...args ) => node( `scripts/${ script }`, ...args ),
+		// Runs base-adopt.mjs from a checkout of the tag, as adopt.md says.
+		adopt: ( tag, ...args ) => {
+			const checkout = join( dir, `base-${ tag }` );
+			if ( ! existsSync( checkout ) )
+				git(
+					dir,
+					'-c',
+					'advice.detachedHead=false',
+					'clone',
+					'-q',
+					'--branch',
+					tag,
+					BASE_URL,
+					checkout
+				);
+			return node( join( checkout, 'scripts/base-adopt.mjs' ), ...args );
+		},
 		pulls: () =>
 			existsSync( pulls )
 				? readFileSync( pulls, 'utf8' )
@@ -513,4 +532,251 @@ describe( 'audit', () => {
 		assert.match( report.compareError, /v1\.5\.0/ );
 		assert.equal( report.files[ '.editorconfig' ].status, 'unchanged' );
 	} );
+} );
+
+/**
+ * Turns a plugin of v1.0.0 into one that was not created from the base: no
+ * lock and no upgrade machinery, local versions of managed files, a managed
+ * file under another name, and files and `package.json` keys of its own.
+ *
+ * @param {Object} t Test context.
+ * @return {Object} Result of createPlugin().
+ */
+function legacyPlugin( t ) {
+	const plugin = createPlugin( t );
+	const { root } = plugin;
+	rmSync( join( root, 'template-meta' ), { recursive: true } );
+	for ( const path of [
+		'scripts/base-audit.mjs',
+		'scripts/base-upgrade.mjs',
+		'scripts/lib/upgrade-plan.mjs',
+		'docs/index.md',
+	] )
+		rmSync( join( root, path ) );
+	appendFileSync( join( root, '.editorconfig' ), '# legacy\n' );
+	appendFileSync( join( root, '.github/workflows/ci.yml' ), '# legacy\n' );
+	git( root, 'mv', 'scripts/build-zip.sh', 'scripts/zip.sh' );
+	mkdirSync( join( root, 'includes' ) );
+	writeFileSync( join( root, 'includes/class-legacy.php' ), '<?php\n' );
+	editJson( root, 'package.json', ( manifest ) => {
+		manifest.scripts[ 'plugin:zip' ] = 'sh scripts/zip.sh';
+		manifest.scripts.own = 'my-script';
+		delete manifest.scripts[ 'test:ci' ];
+		delete manifest.devDependencies[ 'github-slugger' ];
+	} );
+	commit( root, 'Legacy plugin' );
+	git( root, 'push', '-q', 'origin', 'main' );
+	return plugin;
+}
+
+const section = ( body, heading ) =>
+	body.split( /^## /m ).find( ( part ) => part.startsWith( heading ) ) ?? '';
+
+const sha256 = ( text ) =>
+	createHash( 'sha256' ).update( text ).digest( 'hex' );
+
+describe( 'adopt', () => {
+	test( 'takes an existing plugin onto the base, which then upgrades it', ( t ) => {
+		const plugin = legacyPlugin( t );
+		const { root } = plugin;
+		const merge = ( branch ) => {
+			git( root, 'merge', '-q', '--ff-only', branch );
+			git( root, 'push', '-q', 'origin', 'main' );
+		};
+		const own = [
+			'plugin.config.json',
+			'README.md',
+			'AGENTS.md',
+			'CHANGELOG.md',
+			'readme.txt',
+			'my-plugin.php',
+			'src/block.json',
+			'scripts/zip.sh',
+			'includes/class-legacy.php',
+		];
+		const before = Object.fromEntries(
+			own.map( ( path ) => [ path, read( root, path ) ] )
+		);
+		const main = git( root, 'rev-parse', 'HEAD' );
+
+		upgraded( plugin.adopt( 'v1.0.0' ) );
+
+		assert.equal( git( root, 'rev-parse', 'HEAD' ), main );
+		assert.equal( git( root, 'branch', '--show-current' ), 'main' );
+		assert.equal( git( root, 'status', '--porcelain' ), '' );
+		assert.equal( git( root, 'worktree', 'list' ).split( '\n' ).length, 1 );
+		assert.equal(
+			git( plugin.remote, 'rev-parse', 'base/adopt-v1.0.0' ),
+			git( root, 'rev-parse', 'base/adopt-v1.0.0' )
+		);
+		assert.equal(
+			git( root, 'rev-list', '--count', 'main..base/adopt-v1.0.0' ),
+			'1'
+		);
+		const [ adoption ] = plugin.pulls();
+		assert.ok( adoption.args.includes( 'base/adopt-v1.0.0' ) );
+		assert.ok(
+			adoption.args.includes( 'chore(base): adopt wp-plugin-base v1.0.0' )
+		);
+		const conflicts = section( adoption.body, 'Conflicts' );
+		assert.match( conflicts, /`\.editorconfig`/ );
+		assert.match( conflicts, /`\.github\/workflows\/ci\.yml`/ );
+		assert.match( conflicts, /scripts\.plugin:zip/ );
+		const added = section( adoption.body, 'Added' );
+		assert.match( added, /scripts\/base-upgrade\.mjs/ );
+		assert.match( added, /scripts\/build-zip\.sh/ );
+		assert.match( added, /template-meta\/file-classes\.json/ );
+		assert.match( added, /scripts\.test:ci/ );
+		assert.match( added, /devDependencies\.github-slugger/ );
+		assert.doesNotMatch( added, /\.wp-env\.json/ );
+		const unknown = section( adoption.body, 'Not known to the base' );
+		assert.match( unknown, /scripts\/zip\.sh/ );
+		assert.match( unknown, /includes\/class-legacy\.php/ );
+		assert.doesNotMatch( unknown, /src\/|plugin\.config\.json/ );
+		const seeded = section( adoption.body, 'Seeded files' );
+		assert.match( seeded, /docs\/index\.md/ );
+		assert.doesNotMatch( seeded, /README\.md|src\// );
+		assert.doesNotMatch( adoption.body, /Changelog of the base/ );
+
+		merge( 'base/adopt-v1.0.0' );
+		const validate = new Ajv().compile(
+			readJson( root, 'template-meta/base-lock.schema.json' )
+		);
+		const lock = readJson( root, 'template-meta/base-lock.json' );
+		assert.ok( validate( lock ), JSON.stringify( validate.errors ) );
+		assert.equal( lock.baseVersion, 'v1.0.0' );
+		// The lock records the base's file, not the kept one (ADR 0003).
+		const baseEditorconfig = read(
+			join( dirname( root ), 'base-v1.0.0' ),
+			'.editorconfig'
+		);
+		assert.equal(
+			lock.managedFiles[ '.editorconfig' ],
+			sha256( baseEditorconfig )
+		);
+		const manifest = readJson( root, 'package.json' );
+		assert.equal( manifest.scripts[ 'plugin:zip' ], 'sh scripts/zip.sh' );
+		assert.equal( manifest.scripts.own, 'my-script' );
+		assert.equal(
+			manifest.scripts[ 'test:ci' ],
+			'node --test scripts/*.test.mjs'
+		);
+		assert.ok( 'github-slugger' in manifest.devDependencies );
+		assert.deepEqual(
+			readJson( root, 'package-lock.json' ).packages[ '' ]
+				.devDependencies,
+			manifest.devDependencies
+		);
+
+		// Take the base's .editorconfig, keep the own workflow.
+		writeFileSync( join( root, '.editorconfig' ), baseEditorconfig );
+		commit( root, 'Take the base .editorconfig' );
+		git( root, 'push', '-q', 'origin', 'main' );
+		plugin.publish( 'v1.0.0' );
+		const audit = plugin.run( 'base-audit.mjs', '--json' );
+		assert.equal( audit.status, 0, audit.stderr );
+		const report = JSON.parse( audit.stdout );
+		assert.equal( report.releaseCheck, 'up-to-date' );
+		assert.equal( report.files[ '.editorconfig' ].status, 'unchanged' );
+		assert.equal(
+			report.files[ '.github/workflows/ci.yml' ].status,
+			'locally-modified'
+		);
+
+		upgraded( plugin.run( 'base-upgrade.mjs', '--to', 'v1.1.0' ) );
+		merge( 'base/upgrade-v1.1.0' );
+
+		const { body } = plugin.pulls()[ 1 ];
+		assert.match( section( body, 'Updated' ), /`\.editorconfig`/ );
+		assert.match(
+			section( body, 'Changed in the plugin' ),
+			/\.github\/workflows\/ci\.yml/
+		);
+		assert.match( read( root, '.editorconfig' ), /# base v1\.1\.0\n$/ );
+		assert.match( read( root, '.github/workflows/ci.yml' ), /# legacy\n$/ );
+		assert.equal(
+			readJson( root, 'package.json' ).scripts[ 'plugin:zip' ],
+			'sh scripts/zip.sh'
+		);
+		for ( const path of own )
+			assert.equal( read( root, path ), before[ path ], path );
+	} );
+
+	test( 'only reports with --dry-run, even in a dirty tree', ( t ) => {
+		const plugin = legacyPlugin( t );
+		appendFileSync( join( plugin.root, 'readme.txt' ), 'Local.\n' );
+		const before = plugin.state();
+		const result = plugin.adopt( 'v1.0.0', '--dry-run' );
+		upgraded( result );
+		assert.match( result.stdout, /Conflicts[^#]*\.editorconfig/ );
+		assert.match( result.stdout, /Added[^#]*base-upgrade\.mjs/ );
+		assert.match( result.stdout, /Not known to the base[^#]*zip\.sh/ );
+		assert.match( result.stdout, /Dry run/ );
+		assert.deepEqual( plugin.state(), before );
+		assert.deepEqual( plugin.pulls(), [] );
+		assert.ok( ! existsSync( join( plugin.root, 'template-meta' ) ) );
+	} );
+
+	for ( const [ reason, args, message, prepare, make = legacyPlugin ] of [
+		[
+			'a plugin that already has a lock',
+			[ '--dry-run' ],
+			/already.*base-lock\.json/s,
+			undefined,
+			createPlugin,
+		],
+		[
+			'a plugin without plugin.config.json',
+			[ '--dry-run' ],
+			/plugin\.config\.json/,
+			( plugin ) => {
+				rmSync( join( plugin.root, 'plugin.config.json' ) );
+				commit( plugin.root, 'No configuration' );
+			},
+		],
+		[
+			'a plugin without package.json',
+			[ '--dry-run' ],
+			/package\.json/,
+			( plugin ) => {
+				rmSync( join( plugin.root, 'package.json' ) );
+				commit( plugin.root, 'No manifest' );
+			},
+		],
+		[
+			'a value the release rejects',
+			[ '--dry-run' ],
+			/--slug "My Plugin"/,
+			( plugin ) => {
+				editJson( plugin.root, 'plugin.config.json', ( config ) => {
+					config.slug = 'My Plugin';
+				} );
+				commit( plugin.root, 'Invalid slug' );
+			},
+		],
+		[ 'an unknown option', [ '--to', 'v1.0.0' ], /--to/ ],
+		[
+			'a dirty working tree',
+			[],
+			/uncommitted/,
+			( { root } ) => writeFileSync( join( root, 'new.txt' ), '' ),
+		],
+		[
+			'an existing branch',
+			[],
+			/base\/adopt-v1\.0\.0 already exists/,
+			( { root } ) => git( root, 'branch', 'base/adopt-v1.0.0' ),
+		],
+	] )
+		test( `stops without a change: ${ reason }`, ( t ) => {
+			const plugin = make( t );
+			prepare?.( plugin );
+			const before = plugin.state();
+			const result = plugin.adopt( 'v1.0.0', ...args );
+			assert.equal( result.status, 1, result.stdout );
+			assert.match( result.stderr, message );
+			assert.doesNotMatch( result.stderr, /^\s+at /m );
+			assert.deepEqual( plugin.state(), before );
+			assert.deepEqual( plugin.pulls(), [] );
+		} );
 } );

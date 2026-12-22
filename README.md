@@ -52,6 +52,19 @@ your plugin, [docs/using-the-base/upgrade.md](docs/using-the-base/upgrade.md)
 to absorb base updates and [docs/using-the-base/skills.md](docs/using-the-base/skills.md)
 for the agent skill.
 
+## Adopt it in an existing plugin
+
+A plugin that was not created from the base takes it over through a pull
+request from a clone of the release (releases after v0.4.1); its own files stay.
+Write its `plugin.config.json` first, then follow
+[docs/using-the-base/adopt.md](docs/using-the-base/adopt.md):
+
+```bash
+git clone --quiet --depth 1 --branch <tag> https://github.com/quasipapa/wp-plugin-base.git wp-plugin-base-<tag>
+cd my-plugin
+node ../wp-plugin-base-<tag>/scripts/base-adopt.mjs --dry-run
+```
+
 For generic WordPress development knowledge (blocks, plugins, wp-env, Plugin
 Directory guidelines), use the upstream
 [WordPress/agent-skills](https://github.com/WordPress/agent-skills) — this
@@ -72,7 +85,7 @@ template intentionally does not duplicate them.
 - `skills/wp-plugin-base/` — the agent skill (`create`, `audit`, `upgrade`),
   removed by `init`.
 - `scripts/` — build, CI, documentation, i18n and delivery checks plus
-  `init-template.mjs`.
+  `init-template.mjs`, and `base-adopt.mjs`, which `init` removes.
 - `.github/workflows/` — CI gate, the plugin release (`release.yml`) and the
   base release (`base-release.yml`, removed by `init`).
 - `src/`, `plugin-main.php`, `readme.txt` — a minimal example block that is

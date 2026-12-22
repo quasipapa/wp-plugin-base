@@ -38,7 +38,7 @@ and base-only files changed) and youtube-player at `523d69d` (its `main`).
 | Schema | Valid. The schema rejects no value. It checks only types and the patterns of the eight required keys, so steps 3 and 4 decide whether the scripts honour the other keys |
 | Managed files (64) | 19 identical, 19 missing in youtube-player, 26 different. The issue's starting point counted 63 against the raw template; `docs/using-the-base/known-alerts.md` came later |
 | `package.json` keys | 6 differences, all base ahead; see [package.json](#packagejson-keys) |
-| ZIP | Byte-identical to the ZIP of youtube-player's own `build-zip.sh`: 22 entries, same content |
+| ZIP | Byte-identical to the ZIP of youtube-player's own `build-zip.sh`: 22 entries, same content. With `CHANGELOG.md` added to `packageFiles`: 23 entries, `check:package` and `test:plugin-check` pass |
 | `check:versions`, `format:check` | Pass |
 | `test:plugin-check` | Passes the base's stricter gate (every finding fails, `THIRD_PARTY_NOTICES.md` staged): empty result table |
 | `i18n:check` | Passes: the base's `i18n.sh` with `i18nUseMap` reproduces the committed catalogs |
@@ -72,7 +72,8 @@ The `plugin.config.json` that youtube-player gets in D5:
 		"yt-playlist-player.php",
 		"readme.txt",
 		"LICENSE",
-		"THIRD_PARTY_NOTICES.md"
+		"THIRD_PARTY_NOTICES.md",
+		"CHANGELOG.md"
 	],
 	"packageDirs": [ "build", "includes", "languages" ],
 	"requiredPackageEntries": [
@@ -104,8 +105,9 @@ Sources: plugin header, `src/block.json`, `scripts/build-zip.sh`,
 `scripts/check-delivery.mjs`, `scripts/i18n.sh` (`--use-map`) and
 `scripts/check-docs.mjs` of youtube-player. Differences to what init writes:
 `blockName` (`/player`, not `/example`); `i18nUseMap` without `src/index.js`,
-which has no translatable strings; three `includes/` entries; and the docs
-list, with `CHANGELOG.md` per decision [C3](#decisions). No key is used for a
+which has no translatable strings; three `includes/` entries; `CHANGELOG.md` in
+the docs list per decision [C3](#decisions) and, as proposed under
+[seeded files](#seeded-files), in `packageFiles`. No key is used for a
 value the schema lacks; `blockName` is informational, no script reads it.
 
 ## Decisions
@@ -116,7 +118,7 @@ The maintainer decided on 2026-12-22:
 | --- | --- | --- |
 | C1 | Generic content of youtube-player's versions of the managed documents | D3 adopts the generic parts into the base, with names from `plugin.config.json`, one owner per fact, and youtube-player's heading names where its documents link to them. Product parts move to youtube-player's own documents in D5 |
 | C2 | Platform minimum (the ADR 0002 check) | Every plugin on the base has the base's minimum or a higher one that the plugin sets. D3 replaces the check of the hard-coded `docs/architecture/decisions/0002-…` file accordingly |
-| C3 | Changelog | youtube-player keeps a `CHANGELOG.md` with the changes for users and developers. `readme.txt` loses its `== Changelog ==` section and links to `CHANGELOG.md`; `README.md` links to it too |
+| C3 | Changelog | youtube-player keeps a `CHANGELOG.md` with the changes for users and developers. `README.md` has no changelog of its own and links to `CHANGELOG.md` |
 | C4 | Roles of plugin-specific documents | Listed in the plugin's `docs/index.md`. The managed policy points there; youtube-player takes the policy unchanged |
 
 Every other row below is a proposal that follows from the classification or
@@ -225,12 +227,12 @@ row says otherwise. Identical: `LICENSE`, `composer.lock`.
 | `package.json` | Version, description | Keep; the lock entries follow the base | proposed |
 | `plugin-main.php` | Is `yt-playlist-player.php` | Keep | proposed |
 | `plugin.config.json` | Missing | Add the [configuration](#configuration) in D5 | proposed |
-| `readme.txt` | Product text; `License: GPLv2 or later`, which `check-delivery.mjs` accepts | Keep; per C3 the changelog section becomes a link to `CHANGELOG.md` with its GitHub URL, because `CHANGELOG.md` is not in the ZIP | C3 |
+| `readme.txt` | Product text; `License: GPLv2 or later`, which `check-delivery.mjs` accepts | Keep. Its `== Changelog ==` section becomes a pointer to `CHANGELOG.md`, so that the changelog has one owner | proposed |
 | `src/`, `tests/e2e/`, `tests/unit/` | Product code and tests | Keep | proposed |
 | `tests/bootstrap.php` | `@package` and script handles of `/player` | Keep | proposed |
 | `AGENTS.md` (from `template-meta/project/`) | Product version with project structure and Git workflow | Keep; D5 takes the base's rules on managed files and `docs/using-the-base/` | proposed |
-| `CHANGELOG.md` (from `template-meta/project/`) | Missing | Add in D5 with the history of `readme.txt` | C3 |
-| `README.md` (from `template-meta/project/`) | Product version | Keep; link `CHANGELOG.md` | C3 |
+| `CHANGELOG.md` (from `template-meta/project/`) | Missing | Add in D5 with the history of `readme.txt` (C3). List it in `packageFiles`, so that the ZIP ships it: `check-delivery.mjs` and `build-zip.sh` read the list, and Plugin Check passes because `plugin-check.sh` ignores `unexpected_markdown_file` | C3; ZIP proposed |
+| `README.md` (from `template-meta/project/`) | Product version; its project status points to the changelog in `readme.txt` | Keep; point to `CHANGELOG.md` instead | C3 |
 
 ## Files the base does not know
 
@@ -276,6 +278,9 @@ The issue named candidates; the inventory needs fewer:
    `testing/strategy.md`.
 5. The seeded `template-meta/project/AGENTS.md` installs with `npm install`;
    `setup.md` requires `npm ci`. Make it `npm ci`.
+6. `scripts/plugin-check.sh` gives `THIRD_PARTY_NOTICES.md` as the only reason
+   for ignoring `unexpected_markdown_file`. Word it for every Markdown file in
+   `packageFiles`, such as youtube-player's `CHANGELOG.md`.
 
 ## Work for D5
 

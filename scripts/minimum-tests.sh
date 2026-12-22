@@ -1,7 +1,8 @@
 #!/bin/sh
 
 # Minimum-platform integration lane: runs Plugin Check and the WordPress E2E
-# suite (tests/e2e) against the declared WordPress and PHP minimums from
+# suite (tests/e2e) against the plugin's declared WordPress and PHP minimums
+# (scripts/lib/platform-minimum.mjs), which scripts/wp-env.sh starts for
 # .wp-env.minimum.json. Suites that do not depend on the WordPress version run
 # once, in the complete gate (scripts/local-tests.sh). After a successful run
 # the environment is stopped; after a failure it is left running for
@@ -53,10 +54,12 @@ npm run build
 environment_started=1
 npm run env:minimum:start
 
-# Fail if the environment does not run the configured minimum versions, so the
+# Fail if the environment does not run the declared minimum versions, so the
 # lane cannot silently test a different platform.
-expected_wp=$(node -p "require('./$config').core.match(/#([\d.]+)-branch\$/)[1]")
-expected_php=$(node -p "require('./$config').phpVersion")
+minimum=$(node scripts/lib/platform-minimum.mjs)
+eval "$minimum"
+expected_wp=$MINIMUM_WORDPRESS
+expected_php=$MINIMUM_PHP
 actual_wp=$(sh "$project_root/scripts/wp-env.sh" run --config="$config" cli \
 	wp core version 2>/dev/null | tail -n 1)
 actual_php=$(sh "$project_root/scripts/wp-env.sh" run --config="$config" cli \

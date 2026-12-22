@@ -35,6 +35,17 @@ scope: base
   committed".
 - The acceptance record states that the test plugin has no open Dependabot
   alert any more: finding 16 says how each alert of finding 10 was closed.
+- A plugin may declare a WordPress or PHP minimum above the base's in its own
+  files only (decision C2 of #21, D3;
+  [ADR 0011](template-docs/decisions/0011-plugin-platform-minimum.md)). The
+  base's minimum stays in the managed `.wp-env.minimum.json`; `check:docs`
+  requires the plugin header's `Requires at least` and `composer.json`'s
+  `require.php` to be at least that, and `scripts/wp-env.sh` runs the minimum
+  lane on the plugin's versions through the new managed
+  `scripts/lib/platform-minimum.mjs`. `docs/development/versions.md` lists the
+  base minimum ("Base WordPress minimum", "Base PHP minimum") and explains how
+  to raise the plugin's. `check:docs` no longer reads
+  `docs/architecture/decisions/0002-minimum-wordpress-and-dynamic-rendering.md`.
 
 ### Fixed
 
@@ -45,6 +56,9 @@ scope: base
 
 ### Migration for derived plugins
 
+- If your plugin raised its minimum by editing `.wp-env.minimum.json`, the
+  upgrade reports a conflict there. Take the base's file: the minimum lane
+  now reads your plugin header and `composer.json`.
 - `package-lock.json` is seeded, so the upgrade does not change it. Merge
   Dependabot's pull request for `http-cache-semantics`, or run
   `npm update http-cache-semantics` and commit `package-lock.json`.

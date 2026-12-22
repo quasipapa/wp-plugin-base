@@ -64,3 +64,10 @@ not in this project.
 
 For generic WordPress development knowledge see
 [WordPress/agent-skills](https://github.com/WordPress/agent-skills).
+
+## Plugin-specific documents
+
+Roles of the documents and directories that the
+[document roles](documentation-policy.md#document-roles) of the policy do not
+name. One line each: the document, its role, and what it must not contain.
+None yet.

@@ -508,6 +508,69 @@ for ( const [ label, config ] of [
 		}
 	} );
 
+test( 'wp-env.sh runs the minimum environment on the plugin minimum', ( t ) => {
+	// A stub wp-env prints the overrides that wp-env reads from the
+	// environment. The plugin requires more than the base minimum.
+	const root = mkdtempSync( join( tmpdir(), 'wppb-wp-env-' ) );
+	t.after( () => rmSync( root, { recursive: true, force: true } ) );
+	for ( const path of [
+		'plugin.config.json',
+		'composer.json',
+		'.wp-env.minimum.json',
+		'scripts/wp-env.sh',
+		'scripts/lib/config.mjs',
+		'scripts/lib/platform-minimum.mjs',
+	] ) {
+		mkdirSync( dirname( join( root, path ) ), { recursive: true } );
+		writeFileSync( join( root, path ), readFileSync( path ) );
+	}
+	writeFileSync(
+		join( root, cfg.mainFile ),
+		readFileSync( cfg.mainFile, 'utf8' ).replace(
+			/(Requires at least:\s*)[\d.]+/,
+			'$16.7'
+		)
+	);
+	const composer = JSON.parse( readFileSync( 'composer.json', 'utf8' ) );
+	composer.require.php = '>=8.1';
+	writeFileSync(
+		join( root, 'composer.json' ),
+		JSON.stringify( composer, null, '\t' )
+	);
+	mkdirSync( join( root, 'node_modules/.bin' ), { recursive: true } );
+	writeFileSync(
+		join( root, 'node_modules/.bin/wp-env' ),
+		'#!/bin/sh\nprintf "%s %s\\n" "${WP_ENV_CORE:-none}" "${WP_ENV_PHP_VERSION:-none}"\n',
+		{ mode: 0o755 }
+	);
+	const run = ( ...args ) => {
+		const env = { ...process.env };
+		delete env.WP_ENV_CORE;
+		delete env.WP_ENV_PHP_VERSION;
+		const result = spawnSync( 'sh', [ 'scripts/wp-env.sh', ...args ], {
+			cwd: root,
+			encoding: 'utf8',
+			env,
+		} );
+		assert.equal( result.status, 0, result.stderr );
+		return result.stdout.trim();
+	};
+	for ( const args of [
+		[ 'start', '--config=.wp-env.minimum.json' ],
+		[
+			'run',
+			'--config=.wp-env.minimum.json',
+			'cli',
+			'wp',
+			'core',
+			'version',
+		],
+	] )
+		assert.equal( run( ...args ), 'WordPress/WordPress#6.7-branch 8.1' );
+	assert.equal( run( 'start', '--config=.wp-env.test.json' ), 'none none' );
+	assert.equal( run( 'start' ), 'none none' );
+} );
+
 test( 'Plugin Check fails the gate on every error and warning', ( t ) => {
 	// `wp plugin check` exits 0 even when it reports errors, so the script
 	// must read the output. A stub wp-env prints canned Plugin Check output.

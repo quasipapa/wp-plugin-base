@@ -48,6 +48,7 @@
 		"scripts/lib/composer-hash.mjs",
 		"scripts/lib/config.mjs",
 		"scripts/lib/file-classes.mjs",
+		"scripts/lib/platform-minimum.mjs",
 		"scripts/lib/print-config.mjs",
 		"scripts/lib/print-github-env.mjs",
 		"scripts/lib/upgrade-plan.mjs",

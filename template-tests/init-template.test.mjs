@@ -264,12 +264,61 @@ describe( 'initialized project', () => {
 		);
 		assert.equal( result.status, 1 );
 		assert.deepEqual( result.stderr.trim().split( '\n' ).sort(), [
-			'.wp-env.minimum.json (core): 6.6, but the plugin header (Requires at least): 6.1',
-			'docs/development/versions.md, Minimum integration WordPress: 6.6, but the plugin header (Requires at least): 6.1',
-			'docs/development/versions.md, Supported WordPress minimum: 6.6, but the plugin header (Requires at least): 6.1',
 			'docs/requirements/quality.md (NFR-001): 6.6, but the plugin header (Requires at least): 6.1',
 			'readme.txt (Tested up to): 6.6, but .wp-env.test.json (core): 7.2',
+			'the plugin header (Requires at least): 6.1 is below the base minimum, .wp-env.minimum.json (core): 6.6',
 		] );
+	} );
+
+	// A plugin may require more than the base. It says so in its own files;
+	// the managed files keep the base's minimum. A platform ADR of the plugin
+	// is not read, so a superseded one does not fail the check.
+	test( 'accepts a plugin minimum above the base minimum', ( t ) => {
+		const root = initialized( t );
+		symlinkSync(
+			join( template, 'node_modules' ),
+			join( root, 'node_modules' )
+		);
+		const edit = ( path, ...replacements ) =>
+			writeFileSync(
+				join( root, path ),
+				replacements.reduce(
+					( source, [ from, to ] ) => source.replace( from, to ),
+					read( root, path )
+				)
+			);
+		for ( const path of [ 'my-plugin.php', 'readme.txt' ] )
+			edit(
+				path,
+				[ /(Requires at least:\s*)6\.6/, '$16.7' ],
+				[ /(Requires PHP:\s*)8\.0/, '$18.1' ]
+			);
+		edit( 'docs/requirements/quality.md', [
+			'WordPress 6.6 and PHP 8.0',
+			'WordPress 6.7 and PHP 8.1',
+		] );
+		edit(
+			'composer.json',
+			[ '"php": ">=8.0"', '"php": ">=8.1"' ],
+			[ '"php": "8.0.0"', '"php": "8.1.0"' ]
+		);
+		const adr =
+			'docs/architecture/decisions/0002-minimum-wordpress-and-dynamic-rendering.md';
+		writeFileSync(
+			join( root, adr ),
+			'---\nscope: project\n---\n\n# ADR 0002: Old minimum\n\n- Status: Superseded\n\nRequire WordPress 6.1 and PHP 7.4.\n'
+		);
+		edit( 'docs/architecture/overview.md', [
+			/$/,
+			`\n- [ADR 0002](${ adr.replace( 'docs/architecture/', '' ) })\n`,
+		] );
+		const result = spawnSync(
+			process.execPath,
+			[ 'scripts/check-docs.mjs' ],
+			{ cwd: root, encoding: 'utf8' }
+		);
+		assert.equal( result.stderr, '' );
+		assert.equal( result.status, 0 );
 	} );
 } );
 

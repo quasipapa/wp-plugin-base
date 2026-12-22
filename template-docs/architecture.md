@@ -187,6 +187,19 @@ checkout needs no `npm ci`. It shares its steps with the upgrade
 The changelog of the base is not part of the report: the plugin had none of the
 base's files, so no migration note applies to it.
 
+## Extension points
+
+A plugin adapts the managed files through its own files, so that it does not
+change them:
+
+| Need | Where the plugin states it |
+| --- | --- |
+| Files in the ZIP, translation sources, root documents | `plugin.config.json`: `packageFiles`, `packageDirs`, `requiredPackageEntries`, `i18nUseMap`, `docsRootFiles` |
+| Tests of its own scripts | `scripts/*.test.mjs` next to `ci.test.mjs`; `test:ci` runs them |
+| Traceability and coverage | `docs/traceability.md`, `docs/testing/coverage.md`; `check:docs` checks them when they exist |
+| Roles of its own kinds of documents | the section "Plugin-specific documents" of `docs/index.md`; the managed policy points there |
+| A higher WordPress or PHP minimum | its header and `composer.json`, at or above `.wp-env.minimum.json` ([ADR 0011](decisions/0011-plugin-platform-minimum.md)) |
+
 ## Accepted values
 
 | Value | Rule | Reason |

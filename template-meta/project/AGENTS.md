@@ -56,7 +56,7 @@ classes, audit, upgrade — the guides in `docs/using-the-base/` take precedence
 
 | Task                 | Command                                                                           |
 | -------------------- | --------------------------------------------------------------------------------- |
-| Install dependencies | `npm install` && `npm run composer:install`                                       |
+| Install dependencies | `npm ci` && `npm run composer:install`                                            |
 | Start dev site       | `npm run env:start` (http://localhost:8888, `admin` / `password`)                 |
 | Format/lint checks   | `npm run format:check`, `npm run lint:js`, `npm run lint:css`, `npm run lint:php` |
 | Unit tests           | `npm run test:php`, `npm run test:js` (+ `npm run test:js:browser`)               |

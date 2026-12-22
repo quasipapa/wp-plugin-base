@@ -46,6 +46,17 @@ scope: base
   (GHSA-f27v-pv5m-c5g6, high), a development dependency through
   `@wordpress/env`, `got` and `cacheable-request`. New plugins start without
   this alert.
+- The package test in `scripts/ci.test.mjs` builds its ZIP fixture from
+  `packageFiles` and `requiredPackageEntries`, and checks that each of them is
+  required. Before, it used the example block's entries, so `test:ci` failed
+  for every plugin that listed other required entries, such as its own
+  classes in `includes/` (D3 of #21).
+- New plugins install with `npm ci`, as `docs/development/setup.md` requires:
+  the seeded `AGENTS.md` and `README.md` said `npm install`, and `README.md`
+  left out `npm run composer:install`.
+- `scripts/plugin-check.sh` gives the reason for ignoring
+  `unexpected_markdown_file` for every Markdown file in `packageFiles`, such as
+  a shipped `CHANGELOG.md`, not only for `THIRD_PARTY_NOTICES.md`.
 
 ### Migration for derived plugins
 
@@ -55,6 +66,9 @@ scope: base
 - `package-lock.json` is seeded, so the upgrade does not change it. Merge
   Dependabot's pull request for `http-cache-semantics`, or run
   `npm update http-cache-semantics` and commit `package-lock.json`.
+- `AGENTS.md` and `README.md` are seeded. If yours install with
+  `npm install`, write `npm ci` and add `npm run composer:install` where it
+  is missing.
 
 ## v0.4.1
 

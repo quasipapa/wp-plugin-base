@@ -20,7 +20,8 @@ see `template-meta/base-lock.json`).
 ## Development
 
 ```bash
-npm install
+npm ci
+npm run composer:install
 npm run env:start
 npm run check
 npm run test:local

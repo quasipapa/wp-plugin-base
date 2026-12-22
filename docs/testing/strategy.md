@@ -4,17 +4,61 @@ scope: project
 
 # Test strategy
 
-Cheapest reliable layer per risk:
+Each risk is tested on the cheapest layer that verifies it reliably. A manual
+layer remains for external services and human perception.
 
-| Layer | Entry point |
-| --- | --- |
-| Format/lint/static analysis | `npm run check` |
-| PHPUnit | `npm run test:php` |
-| Vitest jsdom project | `npm run test:js` |
-| Vitest Browser Mode (real Chromium) | `npm run test:js:browser` |
-| Playwright (WordPress E2E, responsive, accessibility) | `npm run test:browser` |
-| Full local gate (wp-env, Plugin Check, all browser suites) | `npm run test:local` |
-| Minimum lane (WordPress E2E and Plugin Check on the declared minimum) | `npm run test:minimum` |
+| Layer | Purpose | Entry point |
+| --- | --- | --- |
+| Formatting, lint and static analysis | Consistent sources, coding standards and compatibility with the PHP minimum | `npm run check` |
+| PHPUnit | PHP logic: parsing, validation, rendering | `npm run test:php` |
+| Vitest jsdom project | JavaScript logic and DOM code with test doubles, fake timers and module resets | `npm run test:js` |
+| Vitest Browser Mode project | React components rendered in real Chromium | `npm run test:js:browser` |
+| Playwright | WordPress E2E in the editor and on the frontend; responsive and accessibility behavior | `npm run test:browser` |
+| Plugin Check | The rules of the WordPress plugin directory for the files of the ZIP | `npm run test:plugin-check` |
+| Complete local gate | All layers above; Plugin Check and Playwright against the integration WordPress, the `Tested up to` release | `npm run test:local` |
+| Minimum lane | WordPress E2E and Plugin Check on the declared WordPress and PHP minimums | `npm run test:minimum` |
+| Manual acceptance | External services, assistive technology, themes and visual judgement | [manual acceptance](manual-acceptance.md) |
+
+Which suite lives where is in [automated verification](automated.md); which
+requirement each verifies, and the known gaps, are in the
+[coverage matrix](coverage.md). The [version matrix](../development/versions.md)
+lists the platforms of each environment.
+
+## Vitest projects
+
+JavaScript tests run on Vitest through `wp-scripts test-unit-js`, configured in
+`vitest.config.mjs`. Tests import `describe`, `it`, `expect` and `vi`
+explicitly; files that contain JSX end in `.jsx`. The ESLint rules for tests
+come from `@vitest/eslint-plugin` in `eslint.config.cjs`; keep it in step with
+`vitest.config.mjs` when the test tooling changes. The configuration defines two
+projects:
+
+- **jsdom** (`npm run test:js`): logic and DOM tests that rely on fake timers,
+  `localStorage`, module resets (`vi.resetModules` and a dynamic import) or
+  mocked WordPress packages. Style imports are replaced by
+  `tests/vitest/style-mock.js`; `tests/vitest/setup.js` provides the browser
+  globals that WordPress packages expect and fails a test on unexpected console
+  output. CI's JavaScript job runs this project.
+- **browser** (`npm run test:js:browser`): the `*.browser.test.*` files (see
+  [automated verification](automated.md)), run in real Chromium through the
+  Playwright provider, with real styles. It connects to the browser server in
+  `PW_TEST_CONNECT_WS_ENDPOINT` when set, as in the complete local gate;
+  otherwise Vitest starts a local Chromium.
+
+Component rendering tests belong in the browser project; tests that depend on
+timers or module state stay in jsdom. Playwright, not Vitest, runs the WordPress,
+frontend, responsive and accessibility end-to-end tests.
+
+## Limits
+
+- Test doubles in unit and component tests do not prove that an external
+  service, such as an embedded player or an API, is available or behaves as
+  assumed. Manual acceptance covers that.
+- Automated accessibility checks with axe cover the plugin's own markup, not
+  third-party iframes, and are no complete accessibility assessment.
+- Static PHP checks verify compatibility with the declared PHP minimum. Only
+  the minimum lane runs the plugin on the minimum WordPress, and only with its
+  WordPress E2E suite.
 
 ## Plugin Check
 

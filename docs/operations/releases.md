@@ -67,6 +67,31 @@ with the files of `packageFiles` and the directories of `packageDirs` from
 `plugin.config.json`. `check:package` checks the versions, the checksum, the
 required entries and that no development files are included.
 
+## Pre-release acceptance
+
+Acceptance applies the existing test procedures to the exact release
+candidate; it adds no test suite of its own. Before tagging, the maintainer:
+
+1. checks that CI and the dry run of the release workflow (step 2 of
+   [publish](#publish)) passed on the candidate commit; they run the
+   [complete gate and the minimum lane](../development/workflow.md#quality-gates);
+2. completes the applicable [manual acceptance](../testing/manual-acceptance.md)
+   cases;
+3. reconciles milestone, issues, requirements, ADRs, tests and roadmap, as the
+   [documentation policy](../documentation-policy.md#verification-and-release-reconciliation)
+   describes;
+4. confirms that the changelog, license and documentation agree with the
+   release;
+5. completes the [regular review](maintenance.md#regular-review);
+6. records the results, open checks and accepted residual risks in a dated
+   release record in [`audits/`](../audits/index.md);
+7. approves the version number and the kind of release.
+
+A failed or open check blocks the release, unless its residual risk is recorded
+and explicitly accepted. The tag binds the recorded results to the exact
+commit. A roadmap outcome links its milestone and, after publication, the
+GitHub release.
+
 ## Publish
 
 1. Run `node scripts/base-audit.mjs` and decide whether to absorb a newer base
@@ -82,8 +107,9 @@ required entries and that no development files are included.
    gh workflow run release.yml --ref main -f release_tag=vX.Y.Z
    ```
 
-3. Create an annotated tag on the tested commit and push it. The tag is the
-   approval of the release. The message follows the [naming](#naming) rules.
+3. After the [pre-release acceptance](#pre-release-acceptance), create an
+   annotated tag on the accepted commit and push it. The tag is the approval of
+   the release. The message follows the [naming](#naming) rules.
 
    ```bash
    git tag -a vX.Y.Z <commit> -m "Release vX.Y.Z Alpha"

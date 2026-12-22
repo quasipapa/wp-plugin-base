@@ -4,7 +4,7 @@ scope: base
 
 # Changelog — wp-plugin-base
 
-## Unreleased
+## v0.5.0
 
 ### Added
 

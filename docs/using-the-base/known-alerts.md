@@ -20,6 +20,7 @@ your own dependencies elsewhere. General dependency handling is described in
 | Advisory | Package | Brought in by | Why it does not apply | Revisit when |
 | --- | --- | --- | --- | --- |
 | GHSA-4x64-245j-54h4 | `css-what` 6.2.2 | `@wordpress/scripts` → `cssnano` → `postcss-svgo` → `svgo` 3, and `@wordpress/scripts` → `@svgr/webpack` → `@svgr/plugin-svgo` → `svgo` 3 | `svgo` and `css-select` call only `parse()` and `isTraversal()` of `css-what`, never `stringify()` | `svgo` brings `css-what` 8.1.0 or later |
+| GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-pvqx-4ghw-x6gp | `domutils` 3.2.2 | the same two paths to `svgo` 3, then `css-select` 5 | `css-select` uses `domutils` only as its default adapter; `svgo` always passes its own adapter, so no `domutils` function runs | `svgo` brings `domutils` 4.1.0 or later |
 
 GitHub's preset rule for development dependencies dismissed two more
 `css-what` advisories automatically in the plugins created so far:
@@ -38,8 +39,16 @@ GitHub, or `npm ls <package> --all`). Then dismiss it with:
 - Comment: the path, why it does not apply, the "revisit when" condition and a
   link to this file in your repository. GitHub allows 280 characters.
 
+For `css-what`:
+
 ```text
 Via wp-scripts>cssnano>postcss-svgo>svgo 3 and wp-scripts>@svgr/plugin-svgo>svgo 3; only parse()/isTraversal() are used, no stringify(). Revisit when svgo brings css-what >=8.1.0. https://github.com/<owner>/<repo>/blob/main/docs/using-the-base/known-alerts.md
+```
+
+For `domutils`:
+
+```text
+Via wp-scripts>postcss-svgo and @svgr/plugin-svgo>svgo 3>css-select 5; svgo passes its own adapter, so no domutils function runs. Revisit when svgo brings domutils >=4.1.0. https://github.com/<owner>/<repo>/blob/main/docs/using-the-base/known-alerts.md
 ```
 
 With the GitHub CLI:

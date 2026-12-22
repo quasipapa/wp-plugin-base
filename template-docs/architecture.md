@@ -197,6 +197,7 @@ change them:
 | Files in the ZIP, translation sources, root documents | `plugin.config.json`: `packageFiles`, `packageDirs`, `requiredPackageEntries`, `i18nUseMap`, `docsRootFiles` |
 | Tests of its own scripts | `scripts/*.test.mjs` next to `ci.test.mjs`; `test:ci` runs them |
 | Traceability and coverage | `docs/traceability.md`, `docs/testing/coverage.md`; `check:docs` checks them when they exist |
+| Roles of its own kinds of documents | the section "Plugin-specific documents" of `docs/index.md`; the managed policy points there |
 | A higher WordPress or PHP minimum | its header and `composer.json`, at or above `.wp-env.minimum.json` ([ADR 0011](decisions/0011-plugin-platform-minimum.md)) |
 
 ## Accepted values

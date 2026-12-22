@@ -58,6 +58,16 @@ scope: base
   base minimum ("Base WordPress minimum", "Base PHP minimum") and explains how
   to raise the plugin's. `check:docs` no longer reads
   `docs/architecture/decisions/0002-minimum-wordpress-and-dynamic-rendering.md`.
+- The managed operations documents take the generic parts of youtube-player's
+  versions (decision C1 of #21, D3). `docs/operations/ci.md` describes the
+  change classes and their jobs, the Documentation and Metadata jobs, the
+  final gate, the `ci:full` label, merging one pull request at a time and
+  stacked pull requests; the commands under "Protecting main" also create the
+  `ci:full` label. `docs/operations/maintenance.md` adds the supported
+  platforms, the support and security process, rules and a procedure for
+  `overrides`, a regular review list and the release cadence.
+  `docs/development/versions.md` names the authoritative configuration of
+  each row and the criteria for listing a version.
 
 ### Fixed
 
@@ -98,6 +108,9 @@ scope: base
 - `AGENTS.md` and `README.md` are seeded. If yours install with
   `npm install`, write `npm ci` and add `npm run composer:install` where it
   is missing.
+- To use the `ci:full` label, create it once with the `gh label create`
+  command in `docs/operations/ci.md#protecting-main`. CI already honours the
+  label; only its creation is new.
 
 ## v0.4.1
 

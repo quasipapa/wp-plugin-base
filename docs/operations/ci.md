@@ -103,6 +103,48 @@ so a retargeted pull request is never judged by the classification of another
 diff. `gh workflow run ci.yml --ref <branch>` runs the full suite on the head of
 a branch. No commit message skips CI.
 
+## Workflows of the plugin
+
+`ci.yml` and `release.yml` are managed files. To add a trigger or a job, create
+a workflow file of your own in `.github/workflows/`, under any other name. The
+audit and the upgrade ignore it, while a change to `ci.yml` stays a local change
+and can become a conflict; see
+[statuses](../using-the-base/upgrade.md#statuses).
+
+**Another trigger** starts `ci.yml` by manual dispatch, which always runs the
+full suite. This example runs it every Monday, to notice breakage from new
+WordPress releases while the plugin itself does not change:
+
+```yaml
+name: Weekly CI
+
+on:
+    schedule:
+        - cron: '17 4 * * 1'
+
+permissions:
+    actions: write
+
+jobs:
+    dispatch:
+        name: Start CI
+        runs-on: ubuntu-24.04
+        steps:
+            - name: Dispatch ci.yml
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+```
+
+The result is in the **CI** run, not in the run of this workflow. In a public
+repository, GitHub disables schedules after 60 days without activity.
+
+**Another job** runs in its own workflow with its own triggers. It is not part of
+**CI gate**. To let it block merges, add its job name to
+`required_status_checks` in the [ruleset](#protecting-main), and start the
+workflow on every pull request without path filters: GitHub keeps a required
+check pending if its workflow does not run.
+
 ## Protecting main
 
 The documentation and the workflows treat **CI gate** as required, but a new

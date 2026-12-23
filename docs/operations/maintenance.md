@@ -120,7 +120,8 @@ a listed version changes; `check:docs` fails otherwise.
 wp-plugin-base maintains the toolchain versions, including its own entries in
 `package.json`. If you update one of these yourself, for example by merging a
 Dependabot pull request, your version stays. The next base upgrade that changes
-the same entry reports a conflict, unless both versions are equal.
+the same entry reports a conflict, unless both versions are equal. The same holds
+for the actions in `ci.yml` and `release.yml`, where the whole file is compared.
 `composer.json` belongs to the plugin; the base does not update it.
 
 ### Overrides

@@ -17,9 +17,18 @@ scope: base
   GHSA-pvqx-4ghw-x6gp) with a dismissal comment. The fix, `domutils` 4.1.0,
   is outside the range that `css-select` 5 under `svgo` 3 allows, and `svgo`
   never runs `domutils` code.
+- `docs/operations/ci.md` describes how a plugin adds triggers and jobs in a
+  workflow file of its own instead of changing the managed `ci.yml`, with a
+  weekly run as the example.
 
 ### Changed
 
+- #22 is decided: `ci.yml` and `release.yml` stay managed files, and the base
+  gets no reusable workflows or composite actions. The evidence from three
+  plugins and the reasons are in
+  `template-docs/decisions/0012-managed-workflows.md`. It also corrects finding
+  6 of the acceptance record: **CI gate** fails while an upgrade conflict leaves
+  out a new required job.
 - `AGENTS.md` asks agents to reproduce bugs that delete or change files in a
   throwaway clone or worktree too, created with `--detach` because `main` is
   checked out, and to chain the steps with `&&` from the `cd` on.
@@ -47,6 +56,9 @@ scope: base
   `npm update postcss-selector-parser` and commit `package-lock.json`.
 - Dismiss open `domutils` alerts as described in
   `docs/using-the-base/known-alerts.md`.
+- Optional: if you added a trigger or a job to `ci.yml`, move it to a workflow
+  file of your own, as "Workflows of the plugin" in `docs/operations/ci.md`
+  describes, and take the base's `ci.yml`.
 
 ## v0.5.0
 

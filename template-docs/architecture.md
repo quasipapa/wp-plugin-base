@@ -198,6 +198,7 @@ change them:
 | Tests of its own scripts | `scripts/*.test.mjs` next to `ci.test.mjs`; `test:ci` runs them |
 | Traceability and coverage | `docs/traceability.md`, `docs/testing/coverage.md`; `check:docs` checks them when they exist |
 | Roles of its own kinds of documents | the section "Plugin-specific documents" of `docs/index.md`; the managed policy points there |
+| More CI triggers or jobs | a workflow file of its own ([CI](../docs/operations/ci.md#workflows-of-the-plugin), [ADR 0012](decisions/0012-managed-workflows.md)) |
 | A higher WordPress or PHP minimum | its header and `composer.json`, at or above `.wp-env.minimum.json` ([ADR 0011](decisions/0011-plugin-platform-minimum.md)) |
 
 ## Accepted values

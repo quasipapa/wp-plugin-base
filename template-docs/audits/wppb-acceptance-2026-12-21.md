@@ -41,7 +41,7 @@ had the agent run the documented commands.
 | 3 | `check:docs` reported one mismatch twice with opposite values (`expected 6.1, found 6.6` and `expected 6.6, found 6.1`) and named no file | Every message names both files and both values; template test added |
 | 4 | `docs/index.md` is seeded, so upgraded plugins keep the link text to the retired `quasipapa/wp-plugin-base-skill`; the v0.3.0 notes do not mention it | Migration note |
 | 5 | Seeded `AGENTS.md`: "nonces + capability checks" had become a broken list item | Fixed in `template-meta/project/AGENTS.md`; optional migration note |
-| 6 | Until the `ci.yml` conflict is resolved, the plugin lacks the new required minimum lane, while its CI gate is still green | No change: the upgrade guide asks to compare and take over before merging, and the conflict is in the pull request body |
+| 6 | Until the `ci.yml` conflict is resolved, the plugin lacks the new required minimum lane, while its CI gate is still green | No change: the upgrade guide asks to compare and take over before merging, and the conflict is in the pull request body. Corrected on 2026-12-23: the gate was not green. The new `ci-gate.mjs` failed it with `wordpress-minimum: expected success, got missing` ([run](https://github.com/quasipapa/wppb-acceptance/actions/runs/50694113305)) |
 | 7 | The v0.3.0 changelog that the upgrade quotes had a blank line inside a list | Fixed in `CHANGELOG.md`; upgrades to later releases quote the fixed section |
 | 8 | The documented `npx skills add` may prompt for an agent or install globally | Not changed; the guide offers copying the folder, which was used |
 | 9 | A shallow clone of an annotated tag prints `warning: … is not a commit!` and the detached-HEAD advice despite `--quiet` (also the README's manual steps) | Not changed; harmless |
@@ -131,5 +131,7 @@ central actions, and the skill detects the base state and deviations and
 prepares a controlled upgrade as a reviewable pull request.
 
 Met, except for the central actions: plugins receive the CI and release
-workflows as managed files. Reusable workflows or composite actions are a
-separate decision after WP7, as #6 states.
+workflows as managed files. Reusable workflows or composite actions were left to
+a separate decision after WP7, as #6 states. On 2026-12-23,
+[ADR 0012](../decisions/0012-managed-workflows.md) decided to keep managed
+workflow files.

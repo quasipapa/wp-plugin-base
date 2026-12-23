@@ -22,3 +22,4 @@ for derived plugins.
 | [0009](0009-wordpress-6-6-minimum.md) | Plugins require WordPress 6.6 and test the minimum |
 | [0010](0010-adopt-from-base-checkout.md) | Existing plugins adopt the base from a checkout of the release |
 | [0011](0011-plugin-platform-minimum.md) | Plugins declare their minimum at or above the base's |
+| [0012](0012-managed-workflows.md) | Workflows stay managed files, plugins add their own next to them |

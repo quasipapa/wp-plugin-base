@@ -4,7 +4,7 @@ scope: base
 
 # Changelog — wp-plugin-base
 
-## Unreleased
+## v0.6.0
 
 ### Added
 
@@ -32,7 +32,6 @@ scope: base
   verification, reproducible release ZIP, license and provenance), and the
   manual cases MAN-001 (localization) and MAN-002 (installation of the release
   ZIP). `docs/testing/coverage.md` names their evidence and known gaps (#56).
-
 - Two managed documents hold the guidance that is the same for every plugin, so
   that corrections and new links arrive with an upgrade (#54,
   `template-docs/decisions/0013-managed-agent-rules.md`):

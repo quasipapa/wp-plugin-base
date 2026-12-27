@@ -47,6 +47,9 @@ scope: base
 - `npm run check:docs` reports each file of `docsRootFiles` that does not exist
   as an error that names the file and the configuration key, and checks the
   other files. Before, it stopped with a stack trace (#51).
+- `npm run lint:php` and Plugin Check now check the escaping of the message in
+  the example block. A `phpcs:ignore` comment for the wrapper attributes in
+  `src/render.php` covered the message as well, because both were on one line.
 
 ### Migration for derived plugins
 
@@ -67,6 +70,9 @@ scope: base
 - The new quality requirements and manual cases are only in the templates of
   new plugins. Your plugin keeps its files; copy what you need, with the next
   free IDs of your plugin and a row in `docs/testing/coverage.md` for each.
+- If your `src/render.php` still has `get_block_wrapper_attributes()` with its
+  `phpcs:ignore` comment and other output on one line, move the other output to
+  its own line. Otherwise no check notices when its escaping is missing.
 - An upgrade runs with the scripts your plugin already has. The new report
   sections therefore appear from the upgrade after this one.
 - Run `npm run lint:js` and `npm run lint:css` after the upgrade. The new major

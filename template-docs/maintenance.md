@@ -63,8 +63,8 @@ procedure.
 
 | Entry | Reason | Remove when |
 | --- | --- | --- |
-| `@wordpress/env` → `rimraf` 6.1.6 | `@wordpress/env` 12.3.0 asks for `rimraf` ^5.0.10, whose `glob` 10 brings in `minimatch` 9.0.9 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). `rimraf` 6 keeps the CommonJS `rimraf()` export that `@wordpress/env` calls | it asks for `rimraf` 6 or later |
-| `@wordpress/scripts` → `markdownlint-cli` | `@wordpress/scripts` 37.3.0 asks for ^0.49.1, which allows vulnerable `smol-toml` and `js-yaml` versions | it asks for a version without these ranges |
+| `@wordpress/env` → `rimraf` 6.1.6 | `@wordpress/env` 12.4.1 asks for `rimraf` ^5.0.10, whose `glob` 10 brings in `minimatch` 9.0.9 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). `rimraf` 6 keeps the CommonJS `rimraf()` export that `@wordpress/env` calls | it asks for `rimraf` 6 or later |
+| `@wordpress/scripts` → `markdownlint-cli` | `@wordpress/scripts` 38.0.1 asks for ^0.49.1, which allows vulnerable `smol-toml` and `js-yaml` versions | it asks for a version without these ranges |
 | `micromark-extension-math` → `katex` 0.19.0 | version 3.1.0 asks for ^0.16.0, which is vulnerable | it allows `katex` 0.18.2 or later |
 | `qs` 6.16.2 | `express` below `@wp-playground/cli` asks for ~6.15.1, which is vulnerable | no package asks for 6.16.0 or older |
 | `serialize-javascript` 7.1.4 | `copy-webpack-plugin` asks for ^7.0.3, which allows vulnerable versions | it asks for 7.1.3 or later |

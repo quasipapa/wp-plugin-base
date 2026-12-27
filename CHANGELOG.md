@@ -4,6 +4,26 @@ scope: base
 
 # Changelog — wp-plugin-base
 
+## Unreleased
+
+### Changed
+
+- The toolchain takes the updates that youtube-player merged on 2026-12-27:
+  `@wordpress/scripts` 38.0.1 (with `stylelint` 18), `@wordpress/eslint-plugin`
+  30.0.1, `@wordpress/env` 12.4.1, minor updates of the other `@wordpress/*`
+  packages, `@playwright/test` 1.66.1, `markdown-it` 15.1.1 and
+  `shivammathur/setup-php` 2.41.0 in `ci.yml`. `package-lock.json` has the same
+  versions as in youtube-player.
+
+### Migration for derived plugins
+
+- Run `npm run lint:js` and `npm run lint:css` after the upgrade. The new major
+  versions add rules: Stylelint 18 checks SCSS with `@stylistic/scss/*`, so
+  `@stylistic/*` overrides and `stylelint-disable` comments for SCSS need the
+  new names. ESLint reports `sprintf` calls whose number of values does not
+  match the format string as errors, and combined translated strings as
+  warnings.
+
 ## v0.5.1
 
 ### Added

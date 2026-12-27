@@ -15,6 +15,12 @@ scope: base
   `shivammathur/setup-php` 2.41.0 in `ci.yml`. `package-lock.json` has the same
   versions as in youtube-player.
 
+### Fixed
+
+- `npm run check:docs` reports each file of `docsRootFiles` that does not exist
+  as an error that names the file and the configuration key, and checks the
+  other files. Before, it stopped with a stack trace (#51).
+
 ### Migration for derived plugins
 
 - Run `npm run lint:js` and `npm run lint:css` after the upgrade. The new major

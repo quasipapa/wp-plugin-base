@@ -9,7 +9,13 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { promisify } from 'node:util';
@@ -319,6 +325,61 @@ describe( 'initialized project', () => {
 		);
 		assert.equal( result.stderr, '' );
 		assert.equal( result.status, 0 );
+	} );
+} );
+
+describe( 'documentation check', () => {
+	const checkedPlugin = ( t ) => {
+		const root = initialized( t );
+		symlinkSync(
+			join( template, 'node_modules' ),
+			join( root, 'node_modules' )
+		);
+		return {
+			root,
+			check: () =>
+				spawnSync( process.execPath, [ 'scripts/check-docs.mjs' ], {
+					cwd: root,
+					encoding: 'utf8',
+				} ),
+		};
+	};
+
+	// CHANGELOG.md is read for its scope marker and for readme.txt as well,
+	// THIRD_PARTY_NOTICES.md only by markdownlint and the link check.
+	test( 'reports each missing root file and checks the others', ( t ) => {
+		const { root, check } = checkedPlugin( t );
+		for ( const path of [ 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md' ] )
+			rmSync( join( root, path ) );
+		writeFileSync(
+			join( root, 'SECURITY.md' ),
+			read( root, 'SECURITY.md' ) + '\n[Gone](docs/gone.md)\n'
+		);
+		const result = check();
+		assert.equal( result.status, 1 );
+		assert.deepEqual( result.stderr.trim().split( '\n' ), [
+			'plugin.config.json docsRootFiles: CHANGELOG.md does not exist',
+			'plugin.config.json docsRootFiles: THIRD_PARTY_NOTICES.md does not exist',
+			'README.md: missing CHANGELOG.md',
+			'SECURITY.md: missing docs/gone.md',
+		] );
+	} );
+
+	test( 'reports a missing file of the default list', ( t ) => {
+		const { root, check } = checkedPlugin( t );
+		const config = readJson( root, 'plugin.config.json' );
+		delete config.docsRootFiles;
+		writeFileSync(
+			join( root, 'plugin.config.json' ),
+			JSON.stringify( config )
+		);
+		rmSync( join( root, 'THIRD_PARTY_NOTICES.md' ) );
+		const result = check();
+		assert.equal( result.status, 1 );
+		assert.equal(
+			result.stderr.trim(),
+			'plugin.config.json docsRootFiles (not set, default list): THIRD_PARTY_NOTICES.md does not exist'
+		);
 	} );
 } );
 

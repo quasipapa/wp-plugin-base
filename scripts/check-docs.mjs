@@ -25,7 +25,8 @@ if ( existsSync( join( root, 'skills' ) ) )
 	roots.push( join( root, 'skills' ) );
 if ( existsSync( join( root, 'template-meta/project' ) ) )
 	roots.push( join( root, 'template-meta/project' ) );
-const files = (
+const errors = [];
+const rootFiles = (
 	config.docsRootFiles ?? [
 		'AGENTS.md',
 		'CHANGELOG.md',
@@ -34,6 +35,15 @@ const files = (
 		'THIRD_PARTY_NOTICES.md',
 	]
 ).map( ( path ) => join( root, path ) );
+const missingRootFiles = rootFiles.filter( ( path ) => ! existsSync( path ) );
+const rootFilesSource = config.docsRootFiles
+	? 'plugin.config.json docsRootFiles'
+	: 'plugin.config.json docsRootFiles (not set, default list)';
+for ( const path of missingRootFiles )
+	errors.push(
+		`${ rootFilesSource }: ${ relative( root, path ) } does not exist`
+	);
+const files = rootFiles.filter( ( path ) => existsSync( path ) );
 
 function collectMarkdown( path ) {
 	if ( ! existsSync( path ) ) {
@@ -71,7 +81,6 @@ const expectedScope = ( file ) => {
 	return null;
 };
 
-const errors = [];
 for ( const file of files ) {
 	const scope = expectedScope( file );
 	if ( ! scope ) continue;
@@ -303,7 +312,8 @@ try {
 		);
 	}
 } catch ( error ) {
-	errors.push( error.message );
+	if ( ! missingRootFiles.includes( error.path ) )
+		errors.push( error.message );
 }
 const qualityRequirements = readIfExists( 'docs/requirements/quality.md' );
 

@@ -4,6 +4,14 @@ scope: base
 
 # Changelog — wp-plugin-base
 
+## Unreleased
+
+### Added
+
+- The record of the rollout of v0.6.0 to wppb-acceptance and godio-import
+  (`template-docs/audits/rollout-v0.6.0-2026-12-27.md`), with what the
+  migration notes left out (#58).
+
 ## v0.6.0
 
 ### Added

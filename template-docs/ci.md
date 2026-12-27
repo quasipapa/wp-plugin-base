@@ -57,9 +57,9 @@ change the steps.
 - Node.js comes from `NODE_VERSION` in all workflows, npm from that Node.js
   release. `npm run check:docs` keeps `NODE_VERSION`, `engines` and the version
   matrix equal.
-- `jsdom` is a direct dev dependency although only Vitest uses it. Vitest
-  declares it as an optional peer, which npm 11 does not install and Dependabot
-  drops from the lockfile. `scripts/ci.test.mjs` guards this.
+- `jsdom` is a direct dev dependency although only Vitest uses it
+  ([ADR 0017](decisions/0017-vitest-unit-test-runner.md)). `scripts/ci.test.mjs`
+  guards this.
 - `npm run check` needs Docker for the Composer and WP-CLI containers, but no
   running WordPress site. Only the `wordpress` and `wordpress-minimum` jobs
   start one.
@@ -84,32 +84,61 @@ The **CI plugin artifact** job and `release.yml` read the ZIP path from
 `dist/<slug>.zip`. `scripts/ci.test.mjs` checks that every job using it loads it
 first and does not add `dist/` again, and that the upload fails without files.
 
+## Probing changes to the CI classification
+
+`scripts/ci.test.mjs` tests the classification and the gate with simulated
+results. Only real runs show which jobs GitHub starts and skips. Before you merge
+a change to `scripts/classify-changes.mjs`, `scripts/ci-gate.mjs` or the triggers,
+jobs and conditions in `ci.yml`, try it with probes: temporary pull requests that
+are never merged.
+
+1. Open the pull request of the change itself. It is the probe for the class
+   `full`.
+2. Open each probe as a draft from a branch of its own, with the branch of the
+   change as its target. The diff then contains only the probe, and the run uses
+   the changed workflow.
+
+   | Probe | Expected result |
+   | --- | --- |
+   | The change itself | Every job of the full suite succeeds, **Metadata delivery checks** is skipped, **CI gate** succeeds |
+   | An edit in an existing Markdown file under `docs/` | Only **Classify changes** and **Documentation** run, **CI gate** succeeds |
+   | An edit in the description in `readme.txt` | As above, and **Metadata delivery checks** succeeds |
+   | A path that no list names, such as a new `template-docs/probe.txt` | As for the change itself |
+   | The `docs/` probe with a link to a missing file | **Documentation** and **CI gate** fail |
+   | The `docs/` probe with a stable ID that another document has, such as `<a id="nfr-001"></a>` | **Documentation** and **CI gate** fail |
+   | The valid `docs/` probe with the label `ci:full` | As for the change itself |
+
+   Markdown under `template-docs/` is no `docs/` probe: it selects `full`. The
+   label has to exist in this repository; the commands in
+   [protecting main](../docs/operations/ci.md#protecting-main) include the one
+   that creates it.
+3. Add the two errors one at a time, and check after each that the restored file
+   passes again. Remove the label at the end and check that the short path
+   returns.
+4. Compare the result of every job with the table, including the skipped ones:
+   `gh pr checks <number>`. The result of the whole workflow is not enough.
+5. If the change affects the job **CI gate** or the ruleset, also check that a
+   failing pull request is blocked. The ruleset protects only `main`, so this
+   probe targets `main` and is not a draft.
+   `gh pr view <number> --json mergeStateStatus` must report `BLOCKED`.
+6. Record the runs, the results of the jobs and open limitations in a dated
+   record in [audits](audits/). Close the probes and delete their branches before
+   you merge the change.
+
+A change to the release workflow needs a dry run instead; see
+[release workflows](releases.md#workflows).
+
 ## Merging into main
 
-The `Protect main` ruleset applies to everyone, including administrators:
+This repository follows the rules that plugins get:
+[protecting main](../docs/operations/ci.md#protecting-main) describes the
+`Protect main` ruleset, and
+[merging](../docs/operations/ci.md#merging-and-main-verification) the order of
+several open pull requests. The reasons are in
+[ADR 0018](decisions/0018-verified-main-commits.md).
 
-- Changes reach `main` only through a pull request. Force-pushes and deleting
-  the branch are blocked.
-- **CI gate** must pass, and the branch must be up to date with `main`.
-- Review conversations must be resolved. No fixed number of approvals is
-  required.
-
-When several pull requests are open, merge them one at a time:
-
-1. Merge a pull request whose **CI gate** passed on the current `main`.
-2. Update the next pull request with `gh pr update-branch <number>`, or with the
-   comment `@dependabot rebase`, and wait for its new **CI gate** result.
-
-GitHub deletes the branch of a merged pull request automatically. Branches of
-pull requests closed without a merge have to be deleted by hand.
-
-Every commit on `main` gets its own CI run, so a second merge does not cancel
-the run of the first one. Pull request runs still cancel the run of their
-previous commit.
-
-The ruleset and the automatic deletion are settings of this repository. Derived
-plugins do not inherit them; `docs/operations/ci.md` gives the commands that
-set up the same rules.
+The ruleset and the automatic deletion of merged branches are settings of this
+repository. Derived plugins do not inherit them.
 
 ## Gotchas when changing the template
 

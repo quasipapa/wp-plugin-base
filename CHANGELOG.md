@@ -41,6 +41,13 @@ scope: base
     index lacked.
   - `docs/development/agent-rules.md`: working rules, commands and definition of
     done for coding agents.
+- ADRs 0014 to 0018 of the base record why the managed tooling is as it is: the
+  layered quality gate, the reproducible release ZIP, the documentation and
+  metadata checks in CI, Vitest, and verified `main` commits (#55). The
+  decisions were made in youtube-player and so far documented only there. See
+  the [index](template-docs/decisions/README.md).
+- `template-docs/ci.md` describes how to try a change to the CI classification
+  with probe pull requests (#55).
 
 ### Changed
 
@@ -53,6 +60,9 @@ scope: base
   packages, `@playwright/test` 1.66.1, `markdown-it` 15.1.1 and
   `shivammathur/setup-php` 2.41.0 in `ci.yml`. `package-lock.json` has the same
   versions as in youtube-player.
+- Removing or renaming a heading or an anchor in a managed document counts as a
+  breaking change of the base, unless the old anchor stays (#55). See
+  `template-docs/releases.md`.
 
 ### Fixed
 

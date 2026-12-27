@@ -21,10 +21,10 @@ always-current copy lives in this repository.
 - [Audits](audits/) — dated records, such as the
   [sync of 2026-12-20](audits/youtube-player-sync-2026-12-20.md).
 - [Test plugin](#test-plugin) — the plugin in which the base is tried out.
-- The using-the-base guides (`build`, `upgrade`, `skills`) are the exception:
-  their authoritative copies live in [`docs/using-the-base/`](../docs/using-the-base)
-  because derived projects inherit them as _managed_ files — they are part of
-  the project-scope documentation and are refreshed by base upgrades.
+- The using-the-base guides are the exception: their authoritative copies live
+  in [`docs/using-the-base/`](../docs/using-the-base) because derived projects
+  inherit them as _managed_ files — they are part of the project-scope
+  documentation and are refreshed by base upgrades.
 
 ## Test plugin
 

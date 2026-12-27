@@ -27,6 +27,11 @@ scope: base
   - `docs/testing/strategy.md`: the coverage status values, and why suites that
     do not depend on the WordPress version run only once.
   - `docs/operations/ci.md`: a diagram of the CI jobs and the release.
+- New plugins start with six more quality requirements, NFR-002 to NFR-007
+  (input and output safety, internationalization, locked dependencies, layered
+  verification, reproducible release ZIP, license and provenance), and the
+  manual cases MAN-001 (localization) and MAN-002 (installation of the release
+  ZIP). `docs/testing/coverage.md` names their evidence and known gaps (#56).
 
 ### Changed
 
@@ -59,6 +64,9 @@ scope: base
   of `docs/architecture/overview.md`, `docs/architecture/decisions/README.md`,
   `docs/audits/index.md`, `docs/testing/automated.md` and
   `docs/testing/coverage.md` show the links.
+- The new quality requirements and manual cases are only in the templates of
+  new plugins. Your plugin keeps its files; copy what you need, with the next
+  free IDs of your plugin and a row in `docs/testing/coverage.md` for each.
 - An upgrade runs with the scripts your plugin already has. The new report
   sections therefore appear from the upgrade after this one.
 - Run `npm run lint:js` and `npm run lint:css` after the upgrade. The new major

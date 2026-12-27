@@ -103,8 +103,8 @@ npm run test:minimum
 It builds the production assets, starts the minimum site and fails unless that
 site runs exactly the declared WordPress and PHP minimums. Then it runs Plugin
 Check and the WordPress E2E suite in `tests/e2e/`, which must contain at least
-one test. Suites that do not depend on the WordPress version run only in the
-complete gate.
+one test. The [test strategy](../testing/strategy.md#wordpress-versions) explains
+why the other suites run only in the complete gate.
 
 Both gates run their Playwright browser server in a temporary container and
 remove it when they end. After a successful run they stop their WordPress site;

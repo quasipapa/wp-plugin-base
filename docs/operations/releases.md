@@ -83,14 +83,38 @@ candidate; it adds no test suite of its own. Before tagging, the maintainer:
 4. confirms that the changelog, license and documentation agree with the
    release;
 5. completes the [regular review](maintenance.md#regular-review);
-6. records the results, open checks and accepted residual risks in a dated
-   release record in [`audits/`](../audits/index.md);
+6. records the results, open checks and accepted residual risks in the
+   [release record](#release-record);
 7. approves the version number and the kind of release.
 
 A failed or open check blocks the release, unless its residual risk is recorded
 and explicitly accepted. The tag binds the recorded results to the exact
 commit. A roadmap outcome links its milestone and, after publication, the
 GitHub release.
+
+### Release record
+
+Each release has a dated record in `docs/audits/releases/<version>.md`, for
+example `1.2.0.md`, because a release is looked up by its version. It starts
+with the date of acceptance and has these sections:
+
+| Section | Content |
+| --- | --- |
+| Scope | Purpose of the release, its milestone or issues, and who chose the version number |
+| Release candidate | The exact commit and its CI run |
+| Shipped changes | What differs from the previous release, preferably from comparing the files of both ZIPs |
+| Automated evidence | Each check with its environment or run and its result, including the dry run of the release workflow |
+| Regular review | The result of each item of the [regular review](maintenance.md#regular-review) |
+| Manual acceptance | The [cases](../testing/manual-acceptance.md) that were run, on which platform, by whom and with which result; the applicable cases that were left out, and why |
+| Publication | Who approved the release and when, the tag and its commit, the workflow run, the GitHub release and the SHA-256 checksum of the published ZIP |
+| Open items and accepted risks | Every failed or open check, with who accepted its residual risk and when |
+
+The record holds results only and links to the procedures. A section without
+content says so, instead of being left out.
+
+Commit the record before tagging. The tag may point to the commit that adds it,
+if that commit differs from the candidate only in the record and the audit
+index. The section on the publication is completed after the release.
 
 ## Publish
 

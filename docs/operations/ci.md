@@ -17,6 +17,46 @@ In the wp-plugin-base repository it turns the template into its example plugin
 before the checks; in a plugin it does nothing, because the plugin is already
 initialized. Everything else runs directly on the project tree.
 
+## Overview
+
+The arrows show which job waits for which, and how CI and the
+[release workflow](releases.md#publish) follow each other:
+
+```mermaid
+flowchart TB
+    push["Pull request, push to main<br>or manual dispatch"]
+    subgraph ci ["CI (ci.yml)"]
+        classify["Classify changes"]
+        docs["Documentation"]
+        metadata["Metadata delivery checks"]
+        full["Build, PHP, JavaScript<br>and WordPress jobs"]
+        artifact["Upload CI plugin artifact"]
+        gate["CI gate"]
+    end
+    subgraph publication ["Release (release.yml)"]
+        verify["Gates, version and<br>package checks"]
+        release["GitHub release<br>with ZIP and checksum"]
+    end
+    push --> classify
+    push --> docs
+    classify -->|metadata| metadata
+    classify -->|full| full
+    full --> artifact
+    docs --> artifact
+    classify --> gate
+    docs --> gate
+    metadata --> gate
+    full --> gate
+    artifact --> gate
+    gate -->|"merge, acceptance,<br>v* tag"| verify
+    dispatch["Dry run<br>(manual dispatch)"] --> verify
+    verify -->|tag only| release
+```
+
+The build, PHP, JavaScript and WordPress jobs run in parallel. The release
+workflow does not reuse the artifact of CI: it runs the complete gate and the
+minimum lane again on the tagged commit and builds its own ZIP.
+
 ## Change classes and jobs
 
 The job **Classify changes** (`scripts/classify-changes.mjs`) compares the

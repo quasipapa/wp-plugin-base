@@ -4,8 +4,8 @@ scope: project
 
 # Coverage
 
-Maps every requirement to its verification. Status describes the available
-methods, not the result of a particular run; results belong in
+Maps every requirement to its verification. The status values are defined in the
+[test strategy](strategy.md#coverage-status). Results of a run belong in
 [audits](../audits/index.md). The suites are described in
 [automated verification](automated.md).
 

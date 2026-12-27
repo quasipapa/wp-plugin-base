@@ -49,7 +49,8 @@ that merely happens to exist is not automatically a requirement.
   the plugin offers such a contract.
 - Site configuration in `operations/` serves website administrators.
 - `development/` contains reproducible setup and contribution procedures.
-- `testing/strategy.md` defines verification layers and their purpose.
+- `testing/strategy.md` defines verification layers, their purpose and the
+  coverage status values.
 - `testing/coverage.md` owns requirement-to-test mapping, coverage status and
   known verification gaps.
 - `testing/automated.md` inventories automated suites and technical limits.
@@ -85,6 +86,14 @@ owner and link to it.
 
 When you move content to a new owner, the same change replaces every old copy
 with a link. The new owner and the old copy never ship side by side.
+
+A document of the plugin does not describe what managed files do. It links to
+the managed document that does, because a base upgrade changes the file and its
+managed document together, but never the plugin's description. Managed are the
+workflows, scripts, configuration files and documents listed under `managed` in
+`template-meta/file-classes.json`. The plugin's documents describe only what the
+plugin adds or does differently, such as its own test suites or a deliberate
+local change to a managed file.
 
 Executable configuration, such as workflows, scripts and configuration files,
 is authoritative for what runs. Its owning document describes the contract.
@@ -137,6 +146,46 @@ ADR 0004`. Record one decision per ADR so that partial supersession stays rare.
 Do not delete an idea when it is formalized or rejected. Keep a short record and
 link its outcome. Large inactive collections may move to an archive while their
 IDs and anchors remain resolvable.
+
+## Architecture decision records
+
+Each ADR is one file, `architecture/decisions/NNNN-<short-title>.md`, with this
+structure:
+
+```markdown
+---
+scope: project
+---
+
+# ADR NNNN: The decision in one line
+
+- Status: Accepted
+- Date of decision: YYYY-MM-DD
+- Evidence: issues, commits, measurements or the person who decided
+- Affected requirements: [NFR-NNN](../../requirements/quality.md#nfr-nnn)
+
+## Context
+
+The problem, the constraints and the facts known at the date of decision.
+
+## Decision
+
+What applies from now on, precise enough to check a change against it.
+
+## Alternatives considered
+
+- Each alternative and why it was not chosen.
+
+## Consequences
+
+What becomes easier, what becomes harder and which risks remain.
+```
+
+- The status values are defined under [scope and status](#scope-and-status).
+- An ADR that replaces an earlier one, or a part of it, has the additional line
+  `- Supersedes:` after the date, with a link to it.
+- `architecture/overview.md` is the index: it links every ADR by its file name.
+  `npm run check:docs` fails if a link is missing or a number is used twice.
 
 ## Relationship rules
 

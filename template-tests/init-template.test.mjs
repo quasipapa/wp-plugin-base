@@ -9,7 +9,13 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { promisify } from 'node:util';
@@ -319,6 +325,97 @@ describe( 'initialized project', () => {
 		);
 		assert.equal( result.stderr, '' );
 		assert.equal( result.status, 0 );
+	} );
+} );
+
+describe( 'documentation check', () => {
+	const checkedPlugin = ( t ) => {
+		const root = initialized( t );
+		symlinkSync(
+			join( template, 'node_modules' ),
+			join( root, 'node_modules' )
+		);
+		return {
+			root,
+			check: () =>
+				spawnSync( process.execPath, [ 'scripts/check-docs.mjs' ], {
+					cwd: root,
+					encoding: 'utf8',
+				} ),
+		};
+	};
+
+	// CHANGELOG.md is read for its scope marker and for readme.txt as well,
+	// THIRD_PARTY_NOTICES.md only by markdownlint and the link check.
+	test( 'reports each missing root file and checks the others', ( t ) => {
+		const { root, check } = checkedPlugin( t );
+		for ( const path of [ 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md' ] )
+			rmSync( join( root, path ) );
+		writeFileSync(
+			join( root, 'SECURITY.md' ),
+			read( root, 'SECURITY.md' ) + '\n[Gone](docs/gone.md)\n'
+		);
+		const result = check();
+		assert.equal( result.status, 1 );
+		assert.deepEqual( result.stderr.trim().split( '\n' ), [
+			'plugin.config.json docsRootFiles: CHANGELOG.md does not exist',
+			'plugin.config.json docsRootFiles: THIRD_PARTY_NOTICES.md does not exist',
+			'README.md: missing CHANGELOG.md',
+			'SECURITY.md: missing docs/gone.md',
+		] );
+	} );
+
+	test( 'reports a missing file of the default list', ( t ) => {
+		const { root, check } = checkedPlugin( t );
+		const config = readJson( root, 'plugin.config.json' );
+		delete config.docsRootFiles;
+		writeFileSync(
+			join( root, 'plugin.config.json' ),
+			JSON.stringify( config )
+		);
+		rmSync( join( root, 'THIRD_PARTY_NOTICES.md' ) );
+		const result = check();
+		assert.equal( result.status, 1 );
+		assert.equal(
+			result.stderr.trim(),
+			'plugin.config.json docsRootFiles (not set, default list): THIRD_PARTY_NOTICES.md does not exist'
+		);
+	} );
+
+	test( 'rejects README links to one release of the plugin', ( t ) => {
+		const { root, check } = checkedPlugin( t );
+		const readme = read( root, 'README.md' );
+		const own = 'https://github.com/octocat/my-plugin/releases';
+		const withLinks = ( ...lines ) => {
+			writeFileSync(
+				join( root, 'README.md' ),
+				`${ readme }\n${ lines.join( '\n' ) }\n`
+			);
+			return check();
+		};
+		const accepted = withLinks(
+			`[All](${ own }), [newest](${ own }/latest)`,
+			`[ZIP](${ own }/latest/download/my-plugin.zip)`,
+			'[Base](https://github.com/quasipapa/wp-plugin-base/releases/tag/v0.5.1)',
+			'[Longer name](https://github.com/octocat/my-plugin-pro/releases/tag/v1.0.0)',
+			'',
+			'```bash',
+			`curl -LO ${ own }/download/v1.0.0/my-plugin.zip`,
+			'```'
+		);
+		assert.equal( accepted.stderr, '' );
+		assert.equal( accepted.status, 0 );
+
+		const line = readme.split( '\n' ).length + 1;
+		const rejected = withLinks(
+			`[v1.0.0](${ own }/tag/v1.0.0)`,
+			`<${ own.replace( 'octocat', 'Octocat' ) }/download/v1.0.0/my-plugin.zip>`
+		);
+		assert.equal( rejected.status, 1 );
+		assert.deepEqual( rejected.stderr.trim().split( '\n' ), [
+			`README.md:${ line }: links to release v1.0.0; link to ${ own } instead, which does not go stale`,
+			`README.md:${ line + 1 }: links to release v1.0.0; link to ${ own } instead, which does not go stale`,
+		] );
 	} );
 } );
 

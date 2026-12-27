@@ -22,6 +22,7 @@ import {
 	commitToBranch,
 	comparePlugin,
 	fetchRelease,
+	listFiles,
 	publish,
 	run,
 } from './lib/base-release.mjs';
@@ -73,28 +74,6 @@ function findPlugin() {
 				`${ path } is missing. Write it first, as ${ GUIDE } in the base describes.`
 			);
 	return root;
-}
-
-/**
- * Lists the files of a directory that Git tracks or would track.
- *
- * @param {string}  dir       Directory in a Git work tree.
- * @param {boolean} untracked Include files that are not tracked yet.
- * @return {string[]} Existing paths.
- */
-function listFiles( dir, untracked ) {
-	return run(
-		'git',
-		[
-			'ls-files',
-			'-z',
-			'--cached',
-			...( untracked ? [ '--others', '--exclude-standard' ] : [] ),
-		],
-		{ cwd: dir }
-	)
-		.split( '\0' )
-		.filter( ( path ) => path && existsSync( join( dir, path ) ) );
 }
 
 /**

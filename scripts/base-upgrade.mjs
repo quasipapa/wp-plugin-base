@@ -19,6 +19,7 @@ import {
 	comparePlugin,
 	fetchRelease,
 	publish,
+	reviewPlugin,
 } from './lib/base-release.mjs';
 import { loadBaseLock, moduleRoot } from './lib/config.mjs';
 import {
@@ -57,6 +58,7 @@ function upgrade( temporary ) {
 	const plan = comparePlugin( moduleRoot, lock, release );
 	const report = formatReport( {
 		plan,
+		review: reviewPlugin( moduleRoot, release, baseVersion, plan ),
 		repo: baseRepo,
 		from: baseVersion,
 		to,

@@ -34,6 +34,10 @@ release. Examples:
 - the minimum version of Node.js, npm, PHP or WordPress rises;
 - an npm script or a managed file that plugins use from their own files is
   removed or renamed;
+- a heading or an anchor in a managed document is removed or renamed, because
+  plugins link to it and their `npm run check:docs` fails on a missing anchor. It
+  is not breaking if the old anchor stays as an explicit `<a id="…"></a>` before
+  the new heading;
 - a managed workflow needs a new repository setting or secret.
 
 Changes to managed files that the upgrade applies on its own are not breaking,

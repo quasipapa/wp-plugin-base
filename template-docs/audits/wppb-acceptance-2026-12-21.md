@@ -9,7 +9,8 @@ created from v0.2.0, released, and upgraded to v0.3.0 through a pull request,
 following only the documentation. Carried out on 2026-12-20 and 2026-12-21.
 The [second upgrade](#second-upgrade-v030-to-v040), to v0.4.0, and the
 [third](#third-upgrade-v040-to-v041), to v0.4.1, followed on 2026-12-21, the
-[fourth](#fourth-upgrade-v041-to-v050), to v0.5.0, on 2026-12-22.
+[fourth](#fourth-upgrade-v041-to-v050), to v0.5.0, on 2026-12-22. The fifth, to
+v0.6.0, is in the [rollout record](rollout-v0.6.0-2026-12-27.md).
 
 Test plugin: [quasipapa/wppb-acceptance](https://github.com/quasipapa/wppb-acceptance),
 public, slug `wppb-acceptance`. The maintainer chose name and visibility and

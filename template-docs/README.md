@@ -36,7 +36,8 @@ local change on purpose, so every upgrade also covers a changed managed file.
 
 The template tests simulate this life cycle locally; the test plugin runs it
 against GitHub, CI and a real WordPress. Record each run in [audits](audits/),
-as in the [acceptance of 2026-12-21](audits/wppb-acceptance-2026-12-21.md).
+as in the [acceptance of 2026-12-21](audits/wppb-acceptance-2026-12-21.md) and
+the [rollout of v0.6.0](audits/rollout-v0.6.0-2026-12-27.md).
 
 ## Scope convention
 

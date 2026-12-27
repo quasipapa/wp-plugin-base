@@ -2,7 +2,9 @@
  * Decides what a base release changes in a plugin. Everything here works on
  * values only: no files, no network. Audit and upgrade share it.
  */
+import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { classesOf } from './file-classes.mjs';
 
 /**
  * Compares the three states of one entry; undefined means absent.
@@ -79,6 +81,109 @@ export function planUpgrade( { lock, local, target } ) {
 				packageJson.push( { section, key, status, ...entry } );
 		}
 	return { files, packageJson };
+}
+
+// Upgrades maintain the manifest, and the lockfiles change with every release.
+const ignoredSeeded = [ 'package.json', 'package-lock.json', 'composer.lock' ];
+
+// Where init-template.mjs puts a seeded file of the raw template.
+function pluginPath( path, { slug, textDomain, mainFile } ) {
+	if ( path === 'plugin-main.php' ) return mainFile ?? `${ slug }.php`;
+	if ( path.startsWith( 'languages/' ) )
+		return path.replace( 'example-plugin', textDomain );
+	return path.replace( /^template-meta\/project\//, '' );
+}
+
+/**
+ * Selects the seeded files among the differences between two releases of the
+ * raw template.
+ *
+ * @param {Object}   input
+ * @param {Object[]} input.changes         Status letter of Git and path of each
+ *                                         file that differs.
+ * @param {Object}   input.classes         File classes of the target release.
+ * @param {Object}   input.previousClasses File classes of the current release.
+ * @param {Object}   input.config          plugin.config.json of the plugin.
+ * @return {Object[]} Path in the plugin and change (changed, added, removed).
+ */
+export function seededChanges( { changes, classes, previousClasses, config } ) {
+	return changes
+		.filter(
+			( { status, path } ) =>
+				! ignoredSeeded.includes( path ) &&
+				classesOf(
+					status === 'D' ? previousClasses : classes,
+					path
+				).includes( 'seeded' )
+		)
+		.map( ( { status, path } ) => ( {
+			path: pluginPath( path, config ),
+			change: { A: 'added', D: 'removed' }[ status ] ?? 'changed',
+		} ) );
+}
+
+/**
+ * Lists the paths that a Markdown file links to. A plain search, because audit
+ * and upgrade run without installed dependencies and so without a parser. It
+ * also finds links in code blocks, which is harmless in a list for review.
+ *
+ * @param {string} path   Path of the file in the project.
+ * @param {string} source Its content.
+ * @return {Set<string>} Paths in the project.
+ */
+function linkedPaths( path, source ) {
+	const targets = [
+		/\]\(\s*<?([^\s)>]+)/g,
+		/^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gm,
+		/\shref\s*=\s*["']?([^\s"'>]+)/gi,
+	].flatMap( ( pattern ) =>
+		[ ...source.matchAll( pattern ) ].map( ( match ) => match[ 1 ] )
+	);
+	const paths = new Set();
+	for ( const target of targets ) {
+		const file = target.split( /[?#]/ )[ 0 ];
+		if ( ! file || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test( file ) ) continue;
+		try {
+			paths.add(
+				posix.join( posix.dirname( path ), decodeURIComponent( file ) )
+			);
+		} catch {
+			// Malformed percent-encoding: no such file.
+		}
+	}
+	return paths;
+}
+
+/**
+ * Finds the plugin's documents that link to a managed document which the
+ * upgrade updates or removes. Dated records in docs/audits/ are not updated, so
+ * they do not count.
+ *
+ * @param {Object}                 plan      Result of planUpgrade().
+ * @param {Object<string, string>} documents Content of the plugin's own
+ *                                           Markdown files by path.
+ * @return {Object[]} Path and status of each such managed document, and
+ * linkedFrom, the paths of the documents that link to it.
+ */
+export function linkingDocuments( plan, documents ) {
+	const links = Object.keys( documents )
+		.filter( ( path ) => ! path.startsWith( 'docs/audits/' ) )
+		.sort()
+		.map( ( path ) => [ path, linkedPaths( path, documents[ path ] ) ] );
+	return Object.entries( plan.files )
+		.filter(
+			( [ path, status ] ) =>
+				path.endsWith( '.md' ) &&
+				[ 'update', 'remove' ].includes( status )
+		)
+		.map( ( [ path, status ] ) => ( {
+			path,
+			status,
+			linkedFrom: links
+				.filter( ( [ , targets ] ) => targets.has( path ) )
+				.map( ( [ from ] ) => from ),
+		} ) )
+		.filter( ( { linkedFrom } ) => linkedFrom.length );
 }
 
 /**
@@ -232,17 +337,72 @@ export function formatPlan( { files, packageJson } ) {
 }
 
 /**
+ * Lists what the plugin's maintainer has to review by hand, because the upgrade
+ * never writes it. Each part holds either entries or the error that prevented
+ * the comparison.
+ *
+ * @param {Object} input
+ * @param {Object} input.seededFiles      Entries of seededChanges(), or error.
+ * @param {Object} input.linkingDocuments Entries of linkingDocuments(), or
+ *                                        error.
+ * @param {string} input.repo             Base repository, owner/name.
+ * @param {string} input.from             Current version.
+ * @param {string} input.to               Target version.
+ * @return {string} Markdown with up to two sections.
+ */
+export function formatReview( {
+	seededFiles,
+	linkingDocuments: documents,
+	repo,
+	from,
+	to,
+} ) {
+	const section = ( heading, { entries, error }, intro, describe ) => {
+		if ( error ) return `## ${ heading }\n\nCould not compare: ${ error }`;
+		if ( ! entries.length ) return '';
+		const lines = entries.map( ( entry ) => `- ${ describe( entry ) }` );
+		return `## ${ heading }\n\n${ intro }\n\n${ lines.join( '\n' ) }`;
+	};
+	const notes = {
+		added: ' (new)',
+		removed: ' (removed by the base)',
+		remove: ' (removed by the base)',
+	};
+	return [
+		section(
+			'Seeded files whose template changed',
+			seededFiles,
+			`These files are yours, so the upgrade does not change them. Take over what you need from the [comparison](https://github.com/${ repo }/compare/${ from }...${ to }).`,
+			( { path, change } ) =>
+				`${ code( path ) }${ notes[ change ] ?? '' }`
+		),
+		section(
+			'Your documents that link to changed documents',
+			documents,
+			'Check whether your documents still agree with those of the base.',
+			( { path, status, linkedFrom } ) =>
+				`${ code( path ) }${ notes[ status ] ?? '' }: ${ linkedFrom
+					.map( code )
+					.join( ', ' ) }`
+		),
+	]
+		.filter( Boolean )
+		.join( '\n\n' );
+}
+
+/**
  * Writes the body of the upgrade pull request.
  *
  * @param {Object} input
  * @param {Object} input.plan      Result of planUpgrade().
+ * @param {Object} [input.review]  Result of reviewPlugin().
  * @param {string} input.repo      Base repository, owner/name.
  * @param {string} input.from      Current version.
  * @param {string} input.to        Target version.
  * @param {string} input.changelog Result of changelogBetween().
  * @return {string} Markdown.
  */
-export function formatReport( { plan, repo, from, to, changelog } ) {
+export function formatReport( { plan, review, repo, from, to, changelog } ) {
 	const url = `https://github.com/${ repo }`;
 	const hasConflict = [
 		...Object.values( plan.files ),
@@ -254,6 +414,7 @@ export function formatReport( { plan, repo, from, to, changelog } ) {
 			? 'The upgrade kept your version of every conflict. Compare it with the base and take over what you need before you merge.'
 			: 'No conflicts.',
 		formatPlan( plan ),
+		review && formatReview( { ...review, repo, from, to } ),
 		changelog &&
 			`## Changelog of the base\n\n${ unwrapMarkdown( changelog )
 				.replace( /^##/gm, '###' )

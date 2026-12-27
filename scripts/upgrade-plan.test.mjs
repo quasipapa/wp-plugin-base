@@ -5,8 +5,11 @@ import {
 	changelogBetween,
 	compareVersions,
 	formatReport,
+	formatReview,
+	linkingDocuments,
 	newestVersion,
 	planUpgrade,
+	seededChanges,
 	unwrapMarkdown,
 } from './lib/upgrade-plan.mjs';
 
@@ -151,6 +154,243 @@ describe( 'upgrade plan for package.json', () => {
 			engines: { node: '>=24' },
 		} );
 		assert.deepEqual( local, before );
+	} );
+} );
+
+describe( 'seeded files', () => {
+	const classes = {
+		managed: [ 'scripts/tool.mjs' ],
+		seeded: [
+			'docs/index.md',
+			'languages/',
+			'package.json',
+			'package-lock.json',
+			'composer.lock',
+			'plugin-main.php',
+			'src/',
+			'template-meta/project/',
+		],
+		baseOnly: [ 'README.md' ],
+	};
+	const config = {
+		slug: 'my-plugin',
+		textDomain: 'my-domain',
+		mainFile: 'main.php',
+	};
+	const seeded = ( changes, options = {} ) =>
+		seededChanges( {
+			changes: changes.map( ( [ status, path ] ) => ( {
+				status,
+				path,
+			} ) ),
+			classes,
+			previousClasses: classes,
+			config,
+			...options,
+		} );
+
+	test( 'are listed with the path they have in the plugin', () =>
+		assert.deepEqual(
+			seeded( [
+				[ 'M', 'docs/index.md' ],
+				[ 'M', 'plugin-main.php' ],
+				[ 'M', 'template-meta/project/AGENTS.md' ],
+				[ 'A', 'languages/example-plugin-de_DE.po' ],
+				[ 'D', 'src/old.js' ],
+			] ),
+			[
+				{ path: 'docs/index.md', change: 'changed' },
+				{ path: 'main.php', change: 'changed' },
+				{ path: 'AGENTS.md', change: 'changed' },
+				{ path: 'languages/my-domain-de_DE.po', change: 'added' },
+				{ path: 'src/old.js', change: 'removed' },
+			]
+		) );
+
+	test( 'use <slug>.php without a configured main file', () =>
+		assert.deepEqual(
+			seeded( [ [ 'M', 'plugin-main.php' ] ], {
+				config: { slug: 'my-plugin', textDomain: 'my-plugin' },
+			} ),
+			[ { path: 'my-plugin.php', change: 'changed' } ]
+		) );
+
+	test( 'leave out the manifest, lockfiles and other classes', () =>
+		assert.deepEqual(
+			seeded( [
+				[ 'M', 'package.json' ],
+				[ 'M', 'package-lock.json' ],
+				[ 'M', 'composer.lock' ],
+				[ 'M', 'scripts/tool.mjs' ],
+				[ 'M', 'README.md' ],
+			] ),
+			[]
+		) );
+
+	test( 'follow the classes of the release that contains the file', () => {
+		const previousClasses = {
+			managed: [ 'was-managed.md' ],
+			seeded: [ 'was-seeded.md' ],
+			baseOnly: [],
+		};
+		assert.deepEqual(
+			seeded(
+				[
+					[ 'D', 'was-managed.md' ],
+					[ 'D', 'was-seeded.md' ],
+				],
+				{ previousClasses }
+			),
+			[ { path: 'was-seeded.md', change: 'removed' } ]
+		);
+	} );
+} );
+
+describe( 'documents that link to changed documents', () => {
+	const linking = ( files, documents ) =>
+		linkingDocuments( { files }, documents );
+
+	test( 'are found through every kind of relative link', () => {
+		const files = { 'docs/operations/ci.md': 'update' };
+		for ( const [ path, source ] of [
+			[ 'AGENTS.md', '[CI](docs/operations/ci.md)' ],
+			[ 'docs/index.md', '[`CI`](operations/ci.md#jobs "Title")' ],
+			[ 'docs/a/b.md', '[CI](<../operations/ci.md>)' ],
+			[ 'docs/operations/x.md', 'See [CI].\n\n[CI]: ./ci.md#jobs' ],
+			[ 'docs/html.md', '<a class="x" href="operations/ci.md">CI</a>' ],
+			[ 'docs/encoded.md', '[CI](operations/c%69.md)' ],
+		] )
+			assert.deepEqual(
+				linking( files, { [ path ]: source } ),
+				[
+					{
+						path: 'docs/operations/ci.md',
+						status: 'update',
+						linkedFrom: [ path ],
+					},
+				],
+				path
+			);
+	} );
+
+	test( 'are not found through other links', () =>
+		assert.deepEqual(
+			linking(
+				{ 'docs/ci.md': 'update' },
+				{
+					'a.md': '[CI](https://example.org/docs/ci.md) docs/ci.md',
+					'docs/b.md': '[Broken](%E0%A4%A) [Own](#ci) [X](a/ci.md)',
+				}
+			),
+			[]
+		) );
+
+	test( 'count only for documents that the upgrade updates or removes', () => {
+		const statuses = [
+			'update',
+			'remove',
+			'add',
+			'conflict',
+			'locally-modified',
+			'missing',
+			'unchanged',
+		];
+		const files = Object.fromEntries( [
+			...statuses.map( ( status ) => [ `${ status }.md`, status ] ),
+			[ 'tool.mjs', 'update' ],
+		] );
+		const source = Object.keys( files )
+			.map( ( path ) => `[x](${ path })` )
+			.join( ' ' );
+		assert.deepEqual(
+			linking( files, { 'b.md': source, 'a.md': source } ),
+			[
+				{
+					path: 'update.md',
+					status: 'update',
+					linkedFrom: [ 'a.md', 'b.md' ],
+				},
+				{
+					path: 'remove.md',
+					status: 'remove',
+					linkedFrom: [ 'a.md', 'b.md' ],
+				},
+			]
+		);
+	} );
+
+	test( 'do not include dated records', () =>
+		assert.deepEqual(
+			linking(
+				{ 'docs/ci.md': 'update' },
+				{ 'docs/audits/2026-12-27.md': '[CI](../ci.md)' }
+			),
+			[]
+		) );
+} );
+
+describe( 'review sections', () => {
+	const review = ( seededFiles, documents ) =>
+		formatReview( {
+			seededFiles,
+			linkingDocuments: documents,
+			repo: 'octocat/base',
+			from: 'v1.0.0',
+			to: 'v1.1.0',
+		} );
+
+	test( 'list the files and link to the comparison', () => {
+		const text = review(
+			{
+				entries: [
+					{ path: 'AGENTS.md', change: 'changed' },
+					{ path: 'new.md', change: 'added' },
+					{ path: 'old.md', change: 'removed' },
+				],
+			},
+			{
+				entries: [
+					{
+						path: 'docs/ci.md',
+						status: 'update',
+						linkedFrom: [ 'AGENTS.md', 'docs/index.md' ],
+					},
+					{
+						path: 'docs/old.md',
+						status: 'remove',
+						linkedFrom: [ 'AGENTS.md' ],
+					},
+				],
+			}
+		);
+		assert.match( text, /^## Seeded files whose template changed$/m );
+		assert.match(
+			text,
+			/https:\/\/github\.com\/octocat\/base\/compare\/v1\.0\.0\.\.\.v1\.1\.0/
+		);
+		assert.match(
+			text,
+			/^- `AGENTS\.md`\n- `new\.md` \(new\)\n- `old\.md` \(removed by the base\)$/m
+		);
+		assert.match(
+			text,
+			/^## Your documents that link to changed documents$/m
+		);
+		assert.match(
+			text,
+			/^- `docs\/ci\.md`: `AGENTS\.md`, `docs\/index\.md`\n- `docs\/old\.md` \(removed by the base\): `AGENTS\.md`$/m
+		);
+	} );
+
+	test( 'are left out when there is nothing to review', () =>
+		assert.equal( review( { entries: [] }, { entries: [] } ), '' ) );
+
+	test( 'say so when a comparison failed', () => {
+		const text = review( { error: 'git fetch: no tag' }, { entries: [] } );
+		assert.match(
+			text,
+			/^## Seeded files whose template changed\n\nCould not compare: git fetch: no tag$/
+		);
 	} );
 } );
 

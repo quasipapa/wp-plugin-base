@@ -14,7 +14,13 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { initOptions, loadBaseLock, loadConfig } from './config.mjs';
-import { applyPackageJson, planUpgrade } from './upgrade-plan.mjs';
+import { readFileClasses } from './file-classes.mjs';
+import {
+	applyPackageJson,
+	linkingDocuments,
+	planUpgrade,
+	seededChanges,
+} from './upgrade-plan.mjs';
 
 /**
  * Runs a command and returns its output.
@@ -144,6 +150,99 @@ export function comparePlugin(
 			),
 		},
 	} );
+}
+
+/**
+ * Lists the files of a directory that Git tracks or would track.
+ *
+ * @param {string}  dir       Directory in a Git work tree.
+ * @param {boolean} untracked Include files that are not tracked yet.
+ * @return {string[]} Existing paths.
+ */
+export function listFiles( dir, untracked ) {
+	return run(
+		'git',
+		[
+			'ls-files',
+			'-z',
+			'--cached',
+			...( untracked ? [ '--others', '--exclude-standard' ] : [] ),
+		],
+		{ cwd: dir }
+	)
+		.split( '\0' )
+		.filter( ( path ) => path && existsSync( join( dir, path ) ) );
+}
+
+// Compares commits, because init has changed the files of the release.
+function compareSeeded( root, release, from ) {
+	const git = ( ...args ) => run( 'git', args, { cwd: release } );
+	const tag = `refs/tags/${ from }`;
+	git( 'fetch', '--quiet', '--depth=1', 'origin', `${ tag }:${ tag }` );
+	const fields = git(
+		'diff-tree',
+		'-r',
+		'-z',
+		'--name-status',
+		'--no-renames',
+		tag,
+		'HEAD'
+	).split( '\0' );
+	const changes = [];
+	for ( let i = 0; i + 1 < fields.length; i += 2 )
+		changes.push( { status: fields[ i ], path: fields[ i + 1 ] } );
+	return seededChanges( {
+		changes,
+		classes: readFileClasses( release ),
+		previousClasses: JSON.parse(
+			git( 'show', `${ tag }:template-meta/file-classes.json` )
+		),
+		config: loadConfig( root ),
+		// A file the plugin does not have needs no review, unless it is new.
+	} ).filter(
+		( { path, change } ) =>
+			change === 'added' || existsSync( join( root, path ) )
+	);
+}
+
+function findLinkingDocuments( root, plan ) {
+	const own = listFiles( root, true ).filter(
+		( path ) => path.endsWith( '.md' ) && ! ( path in plan.files )
+	);
+	return linkingDocuments(
+		plan,
+		Object.fromEntries(
+			own.map( ( path ) => [
+				path,
+				readFileSync( join( root, path ), 'utf8' ),
+			] )
+		)
+	);
+}
+
+/**
+ * Collects what the plugin has to review by hand after an upgrade. A part that
+ * fails holds the error instead of entries and stops nothing.
+ *
+ * @param {string} root    Project root of the plugin.
+ * @param {string} release Directory of the target release from fetchRelease().
+ * @param {string} from    Current base version of the plugin.
+ * @param {Object} plan    Result of planUpgrade().
+ * @return {{seededFiles: Object, linkingDocuments: Object}} Entries or error of
+ * each part, as formatReview() expects them.
+ */
+export function reviewPlugin( root, release, from, plan ) {
+	const attempt = ( collect ) => {
+		try {
+			return { entries: collect() };
+		} catch ( error ) {
+			return { error: error.message };
+		}
+	};
+	return {
+		seededFiles: attempt( () => compareSeeded( root, release, from ) ),
+		linkingDocuments: attempt( () => findLinkingDocuments( root, plan ) ),
+	};
 }
 
 /**

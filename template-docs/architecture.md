@@ -140,6 +140,18 @@ Only `update`, `add` and `remove` change the plugin. The last row matters when a
 file moves from `managed` to `seeded`: without it, the upgrade would delete a file
 that plugins still need.
 
+4. Collect what the plugin has to review by hand (`reviewPlugin()` in
+   `scripts/lib/base-release.mjs`). This part only informs: a failure becomes a
+   message in the report and stops nothing.
+   - **Seeded files whose template changed:** fetch the tag of the plugin's
+     `baseVersion` into the clone and compare the two **commits**, because the
+     files of the clone are already initialized. The file classes of the target
+     decide which files are seeded, for removed files those of the old release.
+   - **Documents that link to changed documents:** search the plugin's own
+     Markdown files for links to managed documents with the status `update` or
+     `remove`. This is a plain text search, because audit and upgrade use only
+     Node.js modules and run without `npm ci`.
+
 The audit uses the newest published release as target. Without a newer one, the
 target is the plugin's own lock, which leaves only the local changes.
 
@@ -154,6 +166,8 @@ files of a new release. Keep these stable, or provide a migration note:
 
 - the options of `init-template.mjs`; a new one needs a default value,
 - `init` without installed dependencies,
+- the path and format of `template-meta/file-classes.json`; later upgrades also
+  read it from the tag of the old release,
 - the keys of `base-lock.json`,
 - one `## vX.Y.Z` heading per version in `CHANGELOG.md`; the upgrade copies these
   sections into the pull request.

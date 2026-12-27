@@ -117,6 +117,11 @@ before( () => {
 		join( base, 'template-meta/project/AGENTS.md' ),
 		'\nSeeded change.\n'
 	);
+	appendFileSync( join( base, 'plugin-main.php' ), '// Seeded change.\n' );
+	appendFileSync(
+		join( base, 'docs/operations/ci.md' ),
+		'\nManaged change.\n'
+	);
 	editJson( base, 'template-meta/file-classes.json', ( classes ) => {
 		classes.managed = classes.managed
 			.filter(
@@ -326,12 +331,28 @@ describe( 'upgrade', () => {
 		assert.match( section( first.body, 'Removed' ), /style-mock\.js/ );
 		assert.match( section( first.body, 'No longer' ), /\.gitattributes/ );
 		assert.match( section( first.body, 'Changelog' ), /First upgrade/ );
+		const templates = section( first.body, 'Seeded files whose template' );
+		assert.match(
+			templates,
+			/wp-plugin-base\/compare\/v1\.0\.0\.\.\.v1\.1\.0/
+		);
+		assert.deepEqual( templates.match( /^- .*$/gm ).sort(), [
+			'- `AGENTS.md`',
+			'- `my-plugin.php`',
+			'- `readme.txt`',
+		] );
+		assert.match(
+			section( first.body, 'Your documents that link' ),
+			/^- `docs\/operations\/ci\.md`: .*`docs\/index\.md`/m
+		);
 
 		upgraded( plugin.run( 'base-upgrade.mjs', '--to', 'v1.2.0' ) );
 		merge( 'v1.2.0' );
 
 		const { body } = plugin.pulls()[ 1 ];
 		assert.match( section( body, 'Conflicts' ), /\.editorconfig/ );
+		assert.equal( section( body, 'Seeded files whose template' ), '' );
+		assert.equal( section( body, 'Your documents that link' ), '' );
 		assert.match( read( root, '.editorconfig' ), /# local change\n$/ );
 		assert.doesNotMatch( read( root, '.editorconfig' ), /# base/ );
 		for ( const path of seeded )
@@ -372,6 +393,19 @@ describe( 'upgrade', () => {
 		assert.match( result.stdout, /Added[^#]*new-tool\.mjs/ );
 		assert.deepEqual( plugin.state(), before );
 		assert.deepEqual( plugin.pulls(), [] );
+	} );
+
+	test( 'says so when the current release cannot be fetched', ( t ) => {
+		const plugin = createPlugin( t );
+		editJson( plugin.root, 'template-meta/base-lock.json', ( lock ) => {
+			lock.baseVersion = 'v0.9.0';
+		} );
+		commit( plugin.root, 'Base release without a tag' );
+		upgraded( plugin.run( 'base-upgrade.mjs', '--to', 'v1.1.0' ) );
+		assert.match(
+			plugin.pulls()[ 0 ].body,
+			/## Seeded files whose template changed\n\nCould not compare: git fetch: .*v0\.9\.0/
+		);
 	} );
 
 	test( 'keeps the committed branch when the pull request fails', ( t ) => {
@@ -471,6 +505,16 @@ describe( 'audit', () => {
 	test( 'shows what the newest release would change', ( t ) => {
 		const plugin = createPlugin( t );
 		appendFileSync( join( plugin.root, '.editorconfig' ), '# local\n' );
+		// A seeded file that the plugin deleted has no counterpart to review.
+		rmSync( join( plugin.root, 'readme.txt' ) );
+		writeFileSync(
+			join( plugin.root, 'docs/own.md' ),
+			'[CI](operations/ci.md)\n'
+		);
+		writeFileSync(
+			join( plugin.root, 'docs/audits/2026-12-27-own.md' ),
+			'[CI](../operations/ci.md)\n'
+		);
 		// GitHub lists releases by date, not by version.
 		plugin.publish( 'v1.0.0', 'v1.2.0', 'v1.1.0' );
 		const before = plugin.state();
@@ -489,8 +533,28 @@ describe( 'audit', () => {
 					status === 'update'
 			)
 		);
+		assert.deepEqual( report.seededFiles, {
+			entries: [
+				{ path: 'my-plugin.php', change: 'changed' },
+				{ path: 'AGENTS.md', change: 'changed' },
+			],
+		} );
+		const [ document, ...others ] = report.linkingDocuments.entries;
+		assert.deepEqual( others, [] );
+		assert.equal( document.path, 'docs/operations/ci.md' );
+		assert.equal( document.status, 'update' );
+		assert.ok( document.linkedFrom.includes( 'docs/own.md' ) );
+		assert.ok(
+			! document.linkedFrom.some(
+				( path ) =>
+					path.startsWith( 'docs/audits/' ) || path in report.files
+			),
+			document.linkedFrom.join( ', ' )
+		);
 		assert.deepEqual( plugin.state(), before );
 		const { stdout } = plugin.run( 'base-audit.mjs' );
+		assert.match( stdout, /## Seeded files whose template changed/ );
+		assert.match( stdout, /## Your documents that link to changed/ );
 		assert.match( stdout, /base-upgrade\.mjs --to v1\.2\.0/ );
 		assert.match( stdout, /Conflicts[^#]*\.editorconfig/ );
 	} );
@@ -503,6 +567,8 @@ describe( 'audit', () => {
 		const report = audit( plugin );
 		assert.equal( report.releaseCheck, 'up-to-date' );
 		assert.equal( report.upgradeAvailable, null );
+		assert.equal( report.seededFiles, null );
+		assert.equal( report.linkingDocuments, null );
 		assert.equal(
 			report.files[ '.editorconfig' ].status,
 			'locally-modified'

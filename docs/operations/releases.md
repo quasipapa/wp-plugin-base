@@ -128,6 +128,15 @@ If the run fails because of the runner or the network, run it again with
 without a release and publish the next PATCH version. Never move or reuse a
 published tag.
 
+## Links to releases
+
+`README.md` links to the list of releases,
+`https://github.com/<owner>/<repo>/releases`, never to one release of this
+plugin (`releases/tag/v…`, `releases/download/v…`). Such a link goes stale with
+the next release, and the pull request that prepares a release cannot link to it
+yet. `npm run check:docs` fails otherwise. Dated records in `docs/audits/` and
+the roadmap do link to the release they describe.
+
 ## Naming
 
 The major version of the tag sets title and type of the release:

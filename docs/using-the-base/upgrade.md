@@ -38,6 +38,27 @@ the result of that search:
 
 The exit code is 0 in all three cases.
 
+## Files to review yourself
+
+An upgrade never writes your own files, but a base release can make them
+outdated. Audit and upgrade therefore list, for the releases between your base
+version and the new one:
+
+| Section | Key in `--json` | Content |
+| --- | --- | --- |
+| Seeded files whose template changed | `seededFiles` | Seeded files that differ between the two releases, with the path they have in your plugin and a link to the comparison on GitHub |
+| Your documents that link to changed documents | `linkingDocuments` | For each managed document that the upgrade updates or removes, your Markdown files that link to it |
+
+- A section without entries is left out. `Could not compare` means that the
+  comparison failed, for example because the tag of your base version could not
+  be fetched; there may be changes. The rest of the report is still complete.
+- The first section leaves out `package.json` and the lockfiles, and changed
+  templates of files that your plugin does not have.
+- The second section leaves out `docs/audits/`, because dated records are not
+  updated.
+- In `--json`, each key holds `entries` or `error`. It is `null` if the audit
+  did not compare your project with a newer release.
+
 ## Statuses
 
 The same comparison decides what the upgrade does. It applies to each managed
@@ -80,8 +101,9 @@ branch, commit or pull request and also works with uncommitted changes.
 
 ## Review the pull request
 
-1. Read the changelog for migration notes. Changes to seeded files and to
-   `composer.json` never arrive by themselves.
+1. Read the changelog for migration notes and go through the
+   [files to review yourself](#files-to-review-yourself). Changes to seeded
+   files, including `composer.json`, never arrive by themselves.
 2. Check out the branch with `git switch base/upgrade-v1.2.0` and run `npm ci`.
 3. For each conflict, compare your version with the one in the base repository at
    the new tag. Take over what you need. Placeholders such as the slug are not

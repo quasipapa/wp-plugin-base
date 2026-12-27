@@ -47,9 +47,10 @@ the product. It runs `npm run check:docs` and `npm run test:ci`:
 - `check:docs` checks the Markdown rules, local links and their anchors,
   explicit anchors and stable IDs, the scope markers, ADR numbering and index,
   the references of the traceability and coverage documents, the
-  [version matrix](../development/versions.md) against the configuration and
-  the changelog in `readme.txt` against `CHANGELOG.md`. It ignores fenced
-  examples and does not request external URLs.
+  [version matrix](../development/versions.md) against the configuration, the
+  changelog in `readme.txt` against `CHANGELOG.md` and the
+  [links to releases](releases.md#links-to-releases) in `README.md`. It ignores
+  fenced examples and does not request external URLs.
 - `test:ci` runs the Node.js tests in `scripts/*.test.mjs`: change classes, the
   final gate, Markdown parsing, delivery checks, the readme changelog and the
   upgrade machinery, with temporary local fixtures. A plugin adds its own tests

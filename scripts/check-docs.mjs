@@ -173,6 +173,25 @@ for ( const file of files ) {
 	}
 }
 
+// A link to one release goes stale with the next one. The rule is in
+// docs/operations/releases.md#links-to-releases.
+const releasesUrl = `https://github.com/${ config.repo }/releases`;
+const releaseLink = new RegExp(
+	`${ releasesUrl.replaceAll( '.', '\\.' ) }/(?:tag|download)/(v\\d[^\\s/)>"'\\]]*)`,
+	'gi'
+);
+let fenced = false;
+for ( const [ index, line ] of ( readIfExists( 'README.md' ) ?? '' )
+	.split( '\n' )
+	.entries() ) {
+	if ( /^\s*(?:```|~~~)/.test( line ) ) fenced = ! fenced;
+	if ( fenced ) continue;
+	for ( const [ , version ] of line.matchAll( releaseLink ) )
+		errors.push(
+			`README.md:${ index + 1 }: links to release ${ version }; link to ${ releasesUrl } instead, which does not go stale`
+		);
+}
+
 const traceabilitySource = readIfExists( 'docs/traceability.md' );
 if ( traceabilitySource ) {
 	for ( const stableId of stableIds.keys() ) {

@@ -6,6 +6,18 @@ scope: base
 
 ## Unreleased
 
+### Added
+
+- `base-audit.mjs` and the upgrade pull request list what an upgrade leaves to
+  the plugin (#57): seeded files whose template changed between the two
+  releases, and the plugin's documents that link to a managed document which
+  the upgrade updates or removes. The audit has both in `--json` too, as
+  `seededFiles` and `linkingDocuments`. See "Files to review yourself" in
+  `docs/using-the-base/upgrade.md`.
+- `npm run check:docs` fails when `README.md` links to one specific release of
+  the plugin's own repository, because such a link goes stale with the next
+  release (#57). The rule is in `docs/operations/releases.md`.
+
 ### Changed
 
 - The toolchain takes the updates that youtube-player merged on 2026-12-27:
@@ -23,6 +35,11 @@ scope: base
 
 ### Migration for derived plugins
 
+- If `README.md` links to `releases/tag/v…` or `releases/download/v…` of your
+  own repository, link to `https://github.com/<owner>/<repo>/releases` instead.
+  `npm run check:docs` names the lines.
+- An upgrade runs with the scripts your plugin already has. The new report
+  sections therefore appear from the upgrade after this one.
 - Run `npm run lint:js` and `npm run lint:css` after the upgrade. The new major
   versions add rules: Stylelint 18 checks SCSS with `@stylistic/scss/*`, so
   `@stylistic/*` overrides and `stylelint-disable` comments for SCSS need the

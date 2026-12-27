@@ -381,6 +381,42 @@ describe( 'documentation check', () => {
 			'plugin.config.json docsRootFiles (not set, default list): THIRD_PARTY_NOTICES.md does not exist'
 		);
 	} );
+
+	test( 'rejects README links to one release of the plugin', ( t ) => {
+		const { root, check } = checkedPlugin( t );
+		const readme = read( root, 'README.md' );
+		const own = 'https://github.com/octocat/my-plugin/releases';
+		const withLinks = ( ...lines ) => {
+			writeFileSync(
+				join( root, 'README.md' ),
+				`${ readme }\n${ lines.join( '\n' ) }\n`
+			);
+			return check();
+		};
+		const accepted = withLinks(
+			`[All](${ own }), [newest](${ own }/latest)`,
+			`[ZIP](${ own }/latest/download/my-plugin.zip)`,
+			'[Base](https://github.com/quasipapa/wp-plugin-base/releases/tag/v0.5.1)',
+			'[Longer name](https://github.com/octocat/my-plugin-pro/releases/tag/v1.0.0)',
+			'',
+			'```bash',
+			`curl -LO ${ own }/download/v1.0.0/my-plugin.zip`,
+			'```'
+		);
+		assert.equal( accepted.stderr, '' );
+		assert.equal( accepted.status, 0 );
+
+		const line = readme.split( '\n' ).length + 1;
+		const rejected = withLinks(
+			`[v1.0.0](${ own }/tag/v1.0.0)`,
+			`<${ own.replace( 'octocat', 'Octocat' ) }/download/v1.0.0/my-plugin.zip>`
+		);
+		assert.equal( rejected.status, 1 );
+		assert.deepEqual( rejected.stderr.trim().split( '\n' ), [
+			`README.md:${ line }: links to release v1.0.0; link to ${ own } instead, which does not go stale`,
+			`README.md:${ line + 1 }: links to release v1.0.0; link to ${ own } instead, which does not go stale`,
+		] );
+	} );
 } );
 
 describe( 'changelog', () => {

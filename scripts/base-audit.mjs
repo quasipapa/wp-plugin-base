@@ -15,11 +15,13 @@ import {
 	comparePlugin,
 	fetchRelease,
 	listReleases,
+	reviewPlugin,
 } from './lib/base-release.mjs';
 import { loadBaseLock, moduleRoot } from './lib/config.mjs';
 import {
 	compareVersions,
 	formatPlan,
+	formatReview,
 	newestVersion,
 } from './lib/upgrade-plan.mjs';
 
@@ -43,13 +45,17 @@ function checkReleases( { baseRepo, baseVersion } ) {
 	}
 }
 
-function compareWith( version ) {
+function compareWith( version, baseVersion ) {
 	if ( ! version ) return comparePlugin( moduleRoot );
 	const temporary = mkdtempSync( join( tmpdir(), 'wppb-audit-' ) );
 	try {
 		const release = join( temporary, 'release' );
 		const { lock } = fetchRelease( moduleRoot, version, release );
-		return comparePlugin( moduleRoot, lock, release );
+		const plan = comparePlugin( moduleRoot, lock, release );
+		return {
+			...plan,
+			...reviewPlugin( moduleRoot, release, baseVersion, plan ),
+		};
 	} catch ( error ) {
 		return {
 			compareError: `Could not compare with ${ version }: ${ error.message }`,
@@ -87,6 +93,13 @@ function formatAudit( report ) {
 			),
 			packageJson: report.packageJson,
 		} ),
+		report.seededFiles &&
+			formatReview( {
+				...report,
+				repo: report.baseRepo,
+				from: report.baseVersion,
+				to: report.upgradeAvailable,
+			} ),
 	]
 		.filter( Boolean )
 		.join( '\n\n' );
@@ -97,11 +110,17 @@ const { values: options } = parseArgs( {
 } );
 const { baseRepo, baseVersion } = loadBaseLock( moduleRoot );
 const releases = checkReleases( { baseRepo, baseVersion } );
-const { files, ...comparison } = compareWith( releases.upgradeAvailable );
+const { files, ...comparison } = compareWith(
+	releases.upgradeAvailable,
+	baseVersion
+);
 const report = {
 	baseRepo,
 	baseVersion,
 	...releases,
+	// Stay null unless the plugin was compared with a newer release.
+	seededFiles: null,
+	linkingDocuments: null,
 	...comparison,
 	files: Object.fromEntries(
 		Object.entries( files ).map( ( [ path, status ] ) => [

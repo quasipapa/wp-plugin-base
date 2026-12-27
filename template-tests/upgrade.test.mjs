@@ -257,6 +257,10 @@ describe( 'upgrade', () => {
 		};
 		appendFileSync( join( root, '.editorconfig' ), '# local change\n' );
 		appendFileSync( join( root, 'README.md' ), '\nMy own text.\n' );
+		writeFileSync(
+			join( root, 'docs/own.md' ),
+			'[CI](operations/ci.md)\n'
+		);
 		editJson( root, 'package.json', ( manifest ) => {
 			manifest.version = '3.2.1';
 			manifest.scripts.start = 'my-start';
@@ -343,7 +347,7 @@ describe( 'upgrade', () => {
 		] );
 		assert.match(
 			section( first.body, 'Your documents that link' ),
-			/^- `docs\/operations\/ci\.md`: .*`docs\/index\.md`/m
+			/^- `docs\/operations\/ci\.md`: .*`docs\/own\.md`/m
 		);
 
 		upgraded( plugin.run( 'base-upgrade.mjs', '--to', 'v1.2.0' ) );

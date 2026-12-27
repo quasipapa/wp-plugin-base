@@ -49,6 +49,9 @@ that merely happens to exist is not automatically a requirement.
   the plugin offers such a contract.
 - Site configuration in `operations/` serves website administrators.
 - `development/` contains reproducible setup and contribution procedures.
+  `development/agent-rules.md` holds the rules for coding agents that apply to
+  every plugin; the root `AGENTS.md` holds the plugin's values, its own rules
+  and its exceptions.
 - `testing/strategy.md` defines verification layers, their purpose and the
   coverage status values.
 - `testing/coverage.md` owns requirement-to-test mapping, coverage status and
@@ -62,6 +65,10 @@ that merely happens to exist is not automatically a requirement.
 - `roadmap.md` describes desired outcomes and sequencing, not task checklists.
 - `traceability.md` is a navigation index; linked source documents remain
   authoritative.
+- `reading-guide.md` contains the reading paths by role, the sources of truth
+  and links to all documents that the base manages.
+- `index.md` lists the plugin's own documents. It links to the reading guide
+  instead of repeating it.
 - GitHub issues are the actionable backlog, milestones are mutable release
   scope, and GitHub releases are immutable evidence of delivery.
 
@@ -283,7 +290,7 @@ a particular release passed them.
 | Issue, milestone or delivery relationship changes  | Traceability and the owning idea, roadmap or requirement entry                                              |
 | Support or security process changes                | Maintenance, SECURITY.md and affected user or release guidance                                              |
 | Document added, moved, renamed or retired          | Documentation index, affected links and document roles (this policy or the index)                           |
-| Document audience or entry point changes           | Role-based reading paths and question-based navigation in index.md                                          |
+| Document audience or entry point changes           | Documentation index; the reading guide changes only in the base                                             |
 | Historical fact corrected                          | Dated record or project history with the correction's source; preserve the original scope and date          |
 | Documentation ownership or validation rules change | This policy, documentation checks and affected contribution guidance                                        |
 
@@ -316,14 +323,16 @@ introduce a second requirement source (e.g. OpenSpec) without a dedicated ADR.
 
 ## Audience and content placement
 
-The index provides reading paths for WordPress editors, WordPress website
-administrators, WordPress theme and integration developers, plugin developers,
-plugin testers, plugin maintainers / release owners and plugin product owners.
-Use these qualified names when identifying an audience. Each path states
-reading priority and links to the owning documents. Document purposes remain
-defined under Document roles; technical content remains in its owning document.
-AI assistance follows the path of the role it performs and the applicable
-repository instructions.
+The [reading guide](reading-guide.md) provides reading paths for WordPress
+editors, WordPress website administrators, WordPress theme and integration
+developers, plugin developers, plugin testers, plugin maintainers / release
+owners and plugin product owners. Use these qualified names when identifying an
+audience. Each path states reading priority and links to the owning documents.
+Document purposes remain defined under Document roles; technical content remains
+in its owning document.
+The [documentation index](index.md) names the plugin's own documents that a role
+needs in addition. AI assistance follows the path of the role it performs and the
+[agent rules](development/agent-rules.md).
 
 Explain editor tasks using visible interface labels in `user/`. Keep code,
 serialized attribute schemas and event payloads in `integrations/`. Architecture

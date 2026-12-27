@@ -33,8 +33,20 @@ scope: base
   manual cases MAN-001 (localization) and MAN-002 (installation of the release
   ZIP). `docs/testing/coverage.md` names their evidence and known gaps (#56).
 
+- Two managed documents hold the guidance that is the same for every plugin, so
+  that corrections and new links arrive with an upgrade (#54,
+  `template-docs/decisions/0013-managed-agent-rules.md`):
+  - `docs/reading-guide.md`: reading paths by role, sources of truth and links to
+    every managed document, including `docs/using-the-base/adopt.md`, which the
+    index lacked.
+  - `docs/development/agent-rules.md`: working rules, commands and definition of
+    done for coding agents.
+
 ### Changed
 
+- The seeded `docs/index.md` lists only the plugin's own documents, and the
+  seeded `AGENTS.md` keeps the plugin's values, its own rules and the most
+  important prohibitions. Both link to the new managed documents (#54).
 - The toolchain takes the updates that youtube-player merged on 2026-12-27:
   `@wordpress/scripts` 38.0.1 (with `stylelint` 18), `@wordpress/eslint-plugin`
   30.0.1, `@wordpress/env` 12.4.1, minor updates of the other `@wordpress/*`
@@ -67,6 +79,24 @@ scope: base
   of `docs/architecture/overview.md`, `docs/architecture/decisions/README.md`,
   `docs/audits/index.md`, `docs/testing/automated.md` and
   `docs/testing/coverage.md` show the links.
+- `docs/index.md` and `AGENTS.md` are seeded. Replace their generic parts, which
+  no upgrade corrects, with links to the new managed documents:
+  - `docs/index.md`: link to `reading-guide.md` at the top. Remove the entries
+    for managed documents (the sections "Using the base", "Development" and
+    "Operations", and "Strategy" under "Testing"), the paragraph on
+    documentation scopes, the link to WordPress/agent-skills, and your own
+    versions of the reading paths and the sources of truth. Keep the entries for
+    your plugin's documents, also those in the directories of these sections,
+    and the section "Plugin-specific documents".
+  - `AGENTS.md`: tell agents at the top to read
+    `docs/development/agent-rules.md` before the first change. Remove "Binding
+    guidelines", "Working rules for agents", "Commands" and "Definition of done
+    for agent tasks", except for the rules, commands and exceptions that only
+    your plugin has. Keep the project values and the prohibitions: no edits to
+    managed or generated files, no force-push, no commits on `main`.
+  - The template of `AGENTS.md` (`template-meta/project/AGENTS.md` in the base)
+    and `docs/index.md` show the result. `npm run check:docs` names links to
+    headings that you removed.
 - The new quality requirements and manual cases are only in the templates of
   new plugins. Your plugin keeps its files; copy what you need, with the next
   free IDs of your plugin and a row in `docs/testing/coverage.md` for each.

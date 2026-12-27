@@ -17,6 +17,21 @@ scope: base
 - `npm run check:docs` fails when `README.md` links to one specific release of
   the plugin's own repository, because such a link goes stale with the next
   release (#57). The rule is in `docs/operations/releases.md`.
+- The managed documents define terms and structures that every plugin needs
+  (#53):
+  - `docs/documentation-policy.md`: the structure of an ADR and its index in
+    `docs/architecture/overview.md`; and the rule that a plugin's own document
+    links to a managed document instead of describing what managed files do.
+  - `docs/operations/releases.md`: path and contents of a release record,
+    `docs/audits/releases/<version>.md`.
+  - `docs/testing/strategy.md`: the coverage status values, and why suites that
+    do not depend on the WordPress version run only once.
+  - `docs/operations/ci.md`: a diagram of the CI jobs and the release.
+- New plugins start with six more quality requirements, NFR-002 to NFR-007
+  (input and output safety, internationalization, locked dependencies, layered
+  verification, reproducible release ZIP, license and provenance), and the
+  manual cases MAN-001 (localization) and MAN-002 (installation of the release
+  ZIP). `docs/testing/coverage.md` names their evidence and known gaps (#56).
 
 ### Changed
 
@@ -38,6 +53,20 @@ scope: base
 - If `README.md` links to `releases/tag/v…` or `releases/download/v…` of your
   own repository, link to `https://github.com/<owner>/<repo>/releases` instead.
   `npm run check:docs` names the lines.
+- Name new release records `docs/audits/releases/<version>.md`. Existing
+  records can keep their names; other records are still named
+  `<topic>-<YYYY-MM-DD>.md`.
+- Use the status values `automated`, `combined`, `manual required` and
+  `partial` in `docs/testing/coverage.md`.
+- If your own documents define the coverage status values or the structure of
+  ADRs or release records, or describe the CI and release flow or other managed
+  files, replace those parts with links to the managed documents. The templates
+  of `docs/architecture/overview.md`, `docs/architecture/decisions/README.md`,
+  `docs/audits/index.md`, `docs/testing/automated.md` and
+  `docs/testing/coverage.md` show the links.
+- The new quality requirements and manual cases are only in the templates of
+  new plugins. Your plugin keeps its files; copy what you need, with the next
+  free IDs of your plugin and a row in `docs/testing/coverage.md` for each.
 - An upgrade runs with the scripts your plugin already has. The new report
   sections therefore appear from the upgrade after this one.
 - Run `npm run lint:js` and `npm run lint:css` after the upgrade. The new major

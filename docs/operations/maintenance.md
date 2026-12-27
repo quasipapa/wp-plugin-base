@@ -169,8 +169,9 @@ The plugin follows semantic versioning. A patch release fixes bugs or security
 problems compatibly. A minor release may add compatible features. A major
 release may change the supported platforms or behavior and needs migration
 notes. Every release has a section in [`CHANGELOG.md`](releases.md#changelog)
-for the changes that users notice, and its acceptance record names the manual
-checks that were repeated.
+for the changes that users notice, and its
+[release record](releases.md#release-record) names the manual checks that were
+repeated.
 
 The [release procedure](releases.md) owns the steps, the ZIP checks and the tag
 that approves a release.

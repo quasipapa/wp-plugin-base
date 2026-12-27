@@ -12,7 +12,7 @@ scope: project
   and in the minimum lane (`npm run test:minimum`), which tests the declared
   WordPress and PHP minimums. The lane fails without a test here. Put
   browser tests that do not depend on the WordPress version elsewhere under
-  `tests/`, so they run only once.
+  `tests/`, so they [run only once](strategy.md#wordpress-versions).
 - `scripts/*.test.mjs`: Node test runner contracts (`npm run test:ci`).
 
 Which requirement each suite verifies is in the [coverage matrix](coverage.md).

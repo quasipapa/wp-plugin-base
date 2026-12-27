@@ -79,6 +79,8 @@ All other files are yours.
 
 - Write your requirements with stable IDs in `docs/requirements/` and record
   decisions as ADRs in `docs/architecture/decisions/`.
+- Adapt the quality requirements and manual cases that come with the template,
+  and close the known gaps in `docs/testing/coverage.md` as you add tests.
 - Every change updates the docs in the same commit (`npm run check:docs`).
 - Add tests at the cheapest reliable layer (see
   [test strategy](../testing/strategy.md)): PHPUnit for PHP, Vitest for JS

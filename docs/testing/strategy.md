@@ -24,6 +24,33 @@ requirement each verifies, and the known gaps, are in the
 [coverage matrix](coverage.md). The [version matrix](../development/versions.md)
 lists the platforms of each environment.
 
+## WordPress versions
+
+Two kinds of checks depend on the WordPress version: Plugin Check and the
+WordPress E2E suite in `tests/e2e/`. They run at both ends of the supported
+range, in the complete gate on the `Tested up to` release and in the minimum
+lane on the declared minimum. WordPress versions in between are not tested.
+
+All other suites run without a WordPress site, so a second WordPress version
+could not change their result. These are the source gate, both Vitest projects
+and the Playwright suites outside `tests/e2e/`, which render the plugin's markup
+themselves. The complete gate runs them once, and the minimum lane does not
+repeat them. A browser test that needs WordPress belongs in `tests/e2e/`.
+
+## Coverage status
+
+The [coverage matrix](coverage.md) gives each requirement one status. It
+describes the available verification methods, not the result of a run.
+
+| Status | Meaning |
+| --- | --- |
+| `automated` | Automated checks provide the primary evidence; no manual case is needed |
+| `combined` | Automated checks and manual cases cover different material risks |
+| `manual required` | Automation alone cannot accept the requirement, because it concerns external behavior or human perception |
+| `partial` | A known part of the requirement has no direct evidence, automated or manual; the matrix names that gap |
+
+`partial` takes precedence over the other values until the gap is closed.
+
 ## Vitest projects
 
 JavaScript tests run on Vitest through `wp-scripts test-unit-js`, configured in
@@ -57,8 +84,8 @@ frontend, responsive and accessibility end-to-end tests.
 - Automated accessibility checks with axe cover the plugin's own markup, not
   third-party iframes, and are no complete accessibility assessment.
 - Static PHP checks verify compatibility with the declared PHP minimum. Only
-  the minimum lane runs the plugin on the minimum WordPress, and only with its
-  WordPress E2E suite.
+  the minimum lane runs the plugin on the minimum WordPress, and only with the
+  [checks that depend on it](#wordpress-versions).
 
 ## Plugin Check
 

@@ -4,38 +4,12 @@ scope: project
 
 # Documentation index — {{NAME}}
 
-Generated from [wp-plugin-base](https://github.com/quasipapa/wp-plugin-base).
-The [documentation policy](documentation-policy.md) is binding for every
-change, including agent-made ones.
-
-This `docs/` tree is **project-scope** documentation. Documentation about the
-base itself (architecture, ADRs, changelog) is **base-scope** and lives in the
-[wp-plugin-base repository](https://github.com/quasipapa/wp-plugin-base/tree/main/template-docs),
-not in this project.
-
-## Using the base
-
-- [Build a plugin on the base](using-the-base/build.md) — project setup,
-  replacing the example block, quality gate.
-- [Absorb base updates](using-the-base/upgrade.md) — audit and controlled
-  upgrades via `template-meta/base-lock.json`.
-- [Use the agent skill](using-the-base/skills.md) — `create`, `audit` and
-  `upgrade` with the skill of the base repository.
-- [Known Dependabot alerts](using-the-base/known-alerts.md) — alerts of the
-  base toolchain that the base cannot fix, and how to dismiss them.
-
-## Development
-
-- [Setup](development/setup.md) — tooling and local environments.
-- [Versions](development/versions.md) — supported platform matrix.
-- [Workflow](development/workflow.md) — branches, PRs, quality gates.
-
-## Operations
-
-- [CI](operations/ci.md) — change classes, jobs, gate.
-- [Releases](operations/releases.md) — tags, ZIP, checksums.
-- [Maintenance](operations/maintenance.md) — supported platforms, support,
-  security, base and dependency updates.
+The documents of this plugin. The [reading guide](reading-guide.md) has the
+reading paths by role, the sources of truth and every document that
+[wp-plugin-base](https://github.com/quasipapa/wp-plugin-base) manages, such as
+setup, CI, releases and the binding
+[documentation policy](documentation-policy.md). Base upgrades keep the guide
+current; this index belongs to the plugin.
 
 ## Architecture
 
@@ -45,7 +19,6 @@ not in this project.
 
 ## Testing
 
-- [Strategy](testing/strategy.md) — layers and runners.
 - [Automated verification](testing/automated.md) — what runs where.
 - [Coverage](testing/coverage.md) — requirement-to-test mapping and gaps.
 - [Manual acceptance](testing/manual-acceptance.md) — reusable manual cases
@@ -62,9 +35,6 @@ not in this project.
 - [Roadmap](roadmap.md) — desired outcomes (RM-NNN).
 - [Traceability](traceability.md) — from ideas and outcomes to releases.
 - [Audits](audits/index.md) — dated investigations and evidence.
-
-For generic WordPress development knowledge see
-[WordPress/agent-skills](https://github.com/WordPress/agent-skills).
 
 ## Plugin-specific documents
 

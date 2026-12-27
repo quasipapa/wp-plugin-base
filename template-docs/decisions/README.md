@@ -23,3 +23,4 @@ for derived plugins.
 | [0010](0010-adopt-from-base-checkout.md) | Existing plugins adopt the base from a checkout of the release |
 | [0011](0011-plugin-platform-minimum.md) | Plugins declare their minimum at or above the base's |
 | [0012](0012-managed-workflows.md) | Workflows stay managed files, plugins add their own next to them |
+| [0013](0013-managed-agent-rules.md) | Generic agent rules and reading paths are managed documents |

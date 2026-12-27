@@ -211,6 +211,7 @@ change them:
 | Files in the ZIP, translation sources, root documents | `plugin.config.json`: `packageFiles`, `packageDirs`, `requiredPackageEntries`, `i18nUseMap`, `docsRootFiles` |
 | Tests of its own scripts | `scripts/*.test.mjs` next to `ci.test.mjs`; `test:ci` runs them |
 | Traceability and coverage | `docs/traceability.md`, `docs/testing/coverage.md`; `check:docs` checks them when they exist |
+| Agent rules of its own, and exceptions to the managed ones | its `AGENTS.md`; the managed `docs/development/agent-rules.md` points there ([ADR 0013](decisions/0013-managed-agent-rules.md)) |
 | Roles of its own kinds of documents | the section "Plugin-specific documents" of `docs/index.md`; the managed policy points there |
 | More CI triggers or jobs | a workflow file of its own ([CI](../docs/operations/ci.md#workflows-of-the-plugin), [ADR 0012](decisions/0012-managed-workflows.md)) |
 | A higher WordPress or PHP minimum | its header and `composer.json`, at or above `.wp-env.minimum.json` ([ADR 0011](decisions/0011-plugin-platform-minimum.md)) |

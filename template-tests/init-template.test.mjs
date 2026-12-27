@@ -16,12 +16,13 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { describe, test } from 'node:test';
 import { promisify } from 'node:util';
 import Ajv from 'ajv/dist/2020.js';
 import { composerContentHash } from '../scripts/lib/composer-hash.mjs';
 import { classesOf, readFileClasses } from '../scripts/lib/file-classes.mjs';
+import { inspectMarkdown } from '../scripts/markdown-contract.mjs';
 import {
 	copyTemplate,
 	init,
@@ -96,6 +97,43 @@ describe( 'file classes', () => {
 			'docs/architecture/overview.md',
 		] )
 			assert.deepEqual( classesOf( classes, path ), [ 'seeded' ], path );
+	} );
+} );
+
+// Upgrades never change the seeded docs/index.md and AGENTS.md. New managed
+// documents and corrected agent rules reach existing plugins only through the
+// managed documents that these two link to.
+describe( 'managed entry points', () => {
+	const guide = 'docs/reading-guide.md';
+	const rules = 'docs/development/agent-rules.md';
+	const linkedFrom = ( path, directory = posix.dirname( path ) ) =>
+		new Set(
+			inspectMarkdown( read( template, path ) )
+				.links.filter( ( link ) => ! /^(?:[a-z]+:|#)/i.test( link ) )
+				.map( ( link ) =>
+					posix.join( directory, link.split( '#' )[ 0 ] )
+				)
+		);
+
+	// A chain of links is not enough: adopt.md was reachable through build.md
+	// and still missing from the index.
+	test( 'the reading guide links every managed document directly', () => {
+		const linked = linkedFrom( guide );
+		const missing = readFileClasses( template ).managed.filter(
+			( path ) =>
+				/^docs\/.*\.md$/.test( path ) &&
+				path !== guide &&
+				! linked.has( path )
+		);
+		assert.deepEqual( missing, [] );
+	} );
+
+	test( 'the seeded entry points link to them', () => {
+		assert.ok( linkedFrom( 'docs/index.md' ).has( guide ) );
+		// The file moves to the project root, so its links start there.
+		const agents = linkedFrom( 'template-meta/project/AGENTS.md', '.' );
+		assert.ok( agents.has( guide ) );
+		assert.ok( agents.has( rules ) );
 	} );
 } );
 

@@ -48,9 +48,11 @@ leaves nothing behind.
 
 ## Rules of your plugin
 
-Agent rules for your plugin belong in its `AGENTS.md`, not in the skill. For
-base topics — file classes, audit, upgrade — the guides in
-`docs/using-the-base/` take precedence over `AGENTS.md` and over the skill.
+Agent rules for your plugin belong in its `AGENTS.md`, not in the skill. The
+rules that apply to every plugin are the managed
+[agent rules](../development/agent-rules.md). For base topics — file classes,
+audit, upgrade — the guides in `docs/using-the-base/` take precedence over
+`AGENTS.md` and over the skill.
 
 ## Relationship to WordPress/agent-skills
 
@@ -58,6 +60,6 @@ The skill covers only the **base lifecycle** (create/audit/upgrade). Generic
 WordPress development knowledge — blocks, plugins, wp-env, REST, Plugin
 Directory guidelines — comes from the upstream
 [WordPress/agent-skills](https://github.com/WordPress/agent-skills), which the
-generated `AGENTS.md` references. Note that the upstream skills target
-WordPress 7.0+; check your own version matrix (`docs/development/versions.md`)
-before applying version-specific advice.
+[agent rules](../development/agent-rules.md) reference. Note that the upstream
+skills target WordPress 7.0+; check your own version matrix
+(`docs/development/versions.md`) before applying version-specific advice.

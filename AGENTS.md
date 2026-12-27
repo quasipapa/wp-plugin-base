@@ -41,6 +41,10 @@ there; a test fails otherwise. See
 [architecture](template-docs/architecture.md#file-classes).
 
 - **managed**: change it here. Derived plugins get it with the next upgrade.
+  Link a new managed document under `docs/` from `docs/reading-guide.md`; a test
+  fails otherwise. Rules for agents in all plugins go to
+  `docs/development/agent-rules.md`, not to `template-meta/project/AGENTS.md`
+  ([ADR 0013](template-docs/decisions/0013-managed-agent-rules.md)).
 - **seeded**: a change here reaches only new plugins. Existing plugins need a
   migration note in `CHANGELOG.md`.
 - **baseOnly**: never reaches a plugin.

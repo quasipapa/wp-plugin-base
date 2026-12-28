@@ -12,6 +12,38 @@ scope: base
   (`template-docs/audits/rollout-v0.6.0-2026-12-27.md`), with what the
   migration notes left out (#58).
 
+### Changed
+
+- The example block declares Block API version 3, and its E2E test edits the
+  block inside the iframed editor canvas (#69). Before, the test did not notice
+  a block that breaks in the iframe.
+- Plugin Check no longer ignores `block_api_version_too_low` (#69). WordPress
+  reports lower versions as deprecated since 6.9, and since 7.1 the post editor
+  is always iframed, regardless of the API version
+  ([dev note](https://make.wordpress.org/core/2026/08/03/iframed-editor-changes-in-wordpress-7-1/)).
+
+### Fixed
+
+- The login in the E2E test of the example block waits until WordPress has
+  focused the username field. Before, the password could land in that field, and
+  the test timed out now and then.
+
+### Migration for derived plugins
+
+- `npm run test:plugin-check` fails after the upgrade while a block of your
+  plugin declares an `apiVersion` below 3. An upgrade does not change your
+  block: set `"apiVersion": 3` in its `block.json` yourself and follow the
+  [migration guide](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-api-versions/block-migration-for-iframe-editor-compatibility/).
+  Scripts that reach the block through the global `document` or `window` do not
+  find it in the iframe.
+- With version 3, the editor canvas is an iframe on older WordPress versions
+  too, unless another block or a meta box prevents it. E2E tests that look for
+  the block in the editor must search in `iframe[name="editor-canvas"]`.
+  `tests/e2e/example-block.pw.js` in the base shows how.
+- If your own E2E tests log in through `wp-login.php`, copy the wait for the
+  focused username field from the same file. `tests/e2e/` is seeded, so an
+  upgrade does not change it.
+
 ## v0.6.0
 
 ### Added

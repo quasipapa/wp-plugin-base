@@ -29,9 +29,6 @@ done
 # carry ignored codes, because Plugin Check drops them after it decided against
 # the success line. Codes that do not apply to plugins built on wp-plugin-base
 # are ignored:
-# - block_api_version_too_low: the example block declares API version 2;
-#   version 3 changes how the editor renders blocks and is each plugin's
-#   decision.
 # - plugin_updater_detected: the plugin updates from its GitHub releases
 #   through `Update URI`.
 # - trademarked_term: a plugin may name the service it integrates.
@@ -48,7 +45,7 @@ sh "$project_root/scripts/wp-env.sh" run --config="$project_root/$config" cli --
 	wp plugin check "wp-content/plugins/$SLUG/.plugin-check/$SLUG" \
 	--require=wp-content/plugins/plugin-check/cli.php \
 	--format=strict-table \
-	--ignore-codes=block_api_version_too_low,plugin_updater_detected,trademarked_term,PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound,unexpected_markdown_file \
+	--ignore-codes=plugin_updater_detected,trademarked_term,PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound,unexpected_markdown_file \
 	>"$output" 2>&1 || status=$?
 cat "$output"
 

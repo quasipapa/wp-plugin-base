@@ -13,10 +13,14 @@ test.describe( 'Example block in WordPress', () => {
 		'Set WP_E2E_BASE_URL to run against an isolated WordPress instance.'
 	);
 
-	test( 'registers in the editor, stores its attribute and renders it', async ( {
+	test( 'edits in the editor canvas, stores its attribute and renders it', async ( {
 		page,
 	} ) => {
 		await page.goto( `${ baseURL }/wp-login.php` );
+		// WordPress focuses the username field 200 ms after the page loads.
+		// Filling in the password at that moment would put it into the
+		// username field.
+		await expect( page.locator( '#user_login' ) ).toBeFocused();
 		await page.locator( '#user_login' ).fill( 'admin' );
 		await page.locator( '#user_pass' ).fill( 'password' );
 		await Promise.all( [
@@ -41,25 +45,38 @@ test.describe( 'Example block in WordPress', () => {
 			)
 		).toBe( true );
 
-		const saved = await page.evaluate(
-			async ( { name, attributes } ) => {
-				const block = window.wp.blocks.createBlock( name, attributes );
-				window.wp.data
-					.dispatch( 'core/block-editor' )
-					.resetBlocks( [ block ] );
-				window.wp.data.dispatch( 'core/editor' ).editPost( {
-					title: 'Example block E2E test',
-					status: 'publish',
-				} );
-				await window.wp.data.dispatch( 'core/editor' ).savePost();
-				const editor = window.wp.data.select( 'core/editor' );
-				return {
-					id: editor.getCurrentPostId(),
-					permalink: editor.getPermalink(),
-				};
-			},
-			{ name: blockName, attributes: { message } }
+		await page.evaluate( ( name ) => {
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.resetBlocks( [ window.wp.blocks.createBlock( name ) ] );
+		}, blockName );
+
+		// Below WordPress 7.1 the canvas is an iframe only while every
+		// registered block declares API version 3.
+		const block = page
+			.frameLocator( 'iframe[name="editor-canvas"]' )
+			.locator( `[data-type="${ blockName }"]` );
+		await block.getByLabel( 'Message' ).fill( message );
+		// Both stylesheets of the block apply inside the canvas: style.scss
+		// sets the border, editor.scss the background.
+		await expect( block ).toHaveCSS( 'border-top-style', 'solid' );
+		await expect( block ).toHaveCSS(
+			'background-color',
+			'rgb(240, 240, 240)'
 		);
+
+		const saved = await page.evaluate( async () => {
+			window.wp.data.dispatch( 'core/editor' ).editPost( {
+				title: 'Example block E2E test',
+				status: 'publish',
+			} );
+			await window.wp.data.dispatch( 'core/editor' ).savePost();
+			const editor = window.wp.data.select( 'core/editor' );
+			return {
+				id: editor.getCurrentPostId(),
+				permalink: editor.getPermalink(),
+			};
+		} );
 		expect( saved.id ).toBeGreaterThan( 0 );
 
 		await page.goto(
